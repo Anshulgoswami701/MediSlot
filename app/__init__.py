@@ -4,6 +4,7 @@ from werkzeug.exceptions import HTTPException
 from app.api import api_bp
 from app.api.admin_doctors import admin_doctors_bp
 from app.api.auth import auth_bp
+from app.api.doctors import doctors_bp
 from app.api.responses import api_error
 from app.auth import login_required, roles_required
 from app.config import Config
@@ -26,6 +27,7 @@ def create_app(test_config=None):
         )
 
     app.register_blueprint(api_bp)
+    app.register_blueprint(doctors_bp)
     app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
     app.register_blueprint(admin_doctors_bp, url_prefix="/api/v1/admin")
     app.before_request(protect_api_mutations)

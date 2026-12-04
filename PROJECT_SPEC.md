@@ -134,9 +134,9 @@ Base path: `/api/v1`. Responses use JSON. Authenticated browser requests use the
 
 | Method and path | Access | Purpose |
 | --- | --- | --- |
-| `GET /doctors` | Public | List/search active doctors; query filters: `q`, `specialty_id`, `date`, `page`. |
+| `GET /doctors` | Public | Search active doctors; filters: `q` (name/specialty), `specialty_id`, `date` (scheduled that day), and `page`; results are paginated. |
 | `GET /doctors/<doctor_id>` | Public | Get an active doctor's public profile. |
-| `GET /doctors/<doctor_id>/availability?date=YYYY-MM-DD` | Public | Return open appointment start times for a date. |
+| `GET /doctors/<doctor_id>/availability?date=YYYY-MM-DD` | Public | Return open appointment start times for a date, excluding past, booked, break, and unavailable times. |
 | `GET /specialties` | Public | List specialties used by the search filter. |
 | `GET /admin/specialties` | Admin | List specialties for doctor profile forms. |
 | `GET /admin/doctors` | Admin | List doctors, including inactive profiles. |
@@ -170,6 +170,8 @@ Base path: `/api/v1`. Responses use JSON. Authenticated browser requests use the
 - Error JSON shape: `{"error": {"code": "validation_error", "message": "Readable explanation", "fields": {}}}`. `fields` may be omitted when not relevant.
 - Never return password hashes or private account fields.
 - Lists should be bounded/paginated; do not return every appointment for large date ranges.
+- Public doctor search returns at most 12 doctors per page. Its date filter matches active doctors with working hours and no closure on that date; the availability endpoint determines which actual slots remain open.
+- Availability requests require one valid `YYYY-MM-DD` date and return local `start_time` values plus ISO 8601 `start_at` values with the clinic timezone offset.
 
 ## 5. Data model blueprint
 

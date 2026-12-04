@@ -35,6 +35,13 @@ Patient registration is available at `/register`; sign-in is at `/login`. Passwo
 
 The API uses a signed Flask session cookie and requires a CSRF token for state-changing API requests. Session cookies are `HttpOnly` and `SameSite=Lax`; set `SESSION_COOKIE_SECURE=1` when deploying over HTTPS.
 
+## Public doctor APIs
+
+- `GET /api/v1/specialties` lists specialties.
+- `GET /api/v1/doctors?q=asha&specialty_id=1&date=YYYY-MM-DD&page=1` searches active doctors. Results include pagination (12 doctors per page); the date filter uses working hours and excludes unavailable dates.
+- `GET /api/v1/doctors/<doctor_id>` returns a public doctor profile.
+- `GET /api/v1/doctors/<doctor_id>/availability?date=YYYY-MM-DD` returns open appointment slots with clinic-local times and ISO 8601 timestamps that include the timezone offset. Past, booked, break, and unavailable times are excluded.
+
 ## MySQL setup
 
 Install and start MySQL Server locally. Set the MySQL credentials in `.env`, then run the schema and development sample data setup from the project root:

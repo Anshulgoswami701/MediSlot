@@ -60,11 +60,13 @@ Admin ke liye doctor add/edit/deactivate karna; working hours, break times aur u
 Admin doctor management pages, profile/availability APIs, validation, and MySQL-backed CRUD and booking-conflict checks are implemented and verified.
 **Suggested commit:** `feat(schedule): manage doctor profiles and availability`
 
-### Phase 6 — Doctor search aur availability APIs
+### Phase 6 — Doctor search aur availability APIs — Complete
 
 Doctor list/search, specialty filters, date filters aur selected date ke available appointment times ke REST endpoints banana.
 
-**Complete jab:** API filters ke hisaab se doctors aur valid open times return kare.  
+**Complete jab:** Public APIs active doctors ko search/filter aur paginate karen; selected date ke liye timezone-aware open slots return hon, booked/break/past times aur unavailable dates exclude hon.
+
+Public specialty, doctor search/profile, and date-specific availability endpoints are implemented and verified with unit tests and MySQL-backed requests.
 **Suggested commit:** `feat(api): add doctor search and availability endpoints`
 
 ### Phase 7 — Patient-facing responsive UI
