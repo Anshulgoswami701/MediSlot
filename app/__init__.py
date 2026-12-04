@@ -71,7 +71,11 @@ def create_app(test_config=None):
     @app.get("/dashboard/doctor")
     @roles_required("doctor")
     def doctor_dashboard():
-        return _render_dashboard("Doctor")
+        return render_template(
+            "doctor_dashboard.html",
+            user=g.current_user,
+            clinic_timezone=app.config["CLINIC_TIMEZONE"],
+        )
 
     @app.get("/dashboard/admin")
     @roles_required("admin")

@@ -156,6 +156,8 @@ Base path: `/api/v1`. Responses use JSON. Authenticated browser requests use the
 | `PATCH /appointments/<appointment_id>` | Owning Patient | Reschedule an upcoming appointment to an available time. |
 | `POST /appointments/<appointment_id>/cancel` | Owning Patient/Admin | Cancel an eligible upcoming appointment. |
 | `PATCH /appointments/<appointment_id>/status` | Owning Doctor/Admin (later phase) | Mark as completed or no-show, subject to status rules. |
+| `GET /doctor/appointments` | Doctor | List appointments for the signed-in doctor, filtered by clinic-local date and optional status, with pagination. |
+| `PATCH /doctor/appointments/<appointment_id>/status` | Owning Doctor | Mark a started booked appointment as completed or no-show. |
 
 Phase 8 implements patient booking, patient-scoped list/detail, rescheduling, and cancellation. The list supports `period=upcoming|past|all`, optional `status`, clinic-local `date`, and `page`; responses include timezone-aware timestamps and pagination metadata. Doctor appointment workflows and admin appointment management remain in their later roadmap phases.
 

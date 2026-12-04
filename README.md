@@ -46,6 +46,10 @@ The API uses a signed Flask session cookie and requires a CSRF token for state-c
 
 Visit `/` to search/filter doctors, `/doctors/<doctor_id>` to view a profile and select an available time, and `/login` or `/register` for patient authentication. Patients can book a selected time and view, cancel, or reschedule upcoming appointments at `/dashboard/patient`.
 
+## Doctor dashboard
+
+Signed-in doctor accounts can open `/dashboard/doctor` to filter appointments by date and status, view patient details, and mark eligible booked visits as completed or no-show. Doctor requests are scoped by the signed-in doctor's profile.
+
 ## MySQL setup
 
 Install and start MySQL Server locally. Set the MySQL credentials in `.env`, then run the schema and development sample data setup from the project root:

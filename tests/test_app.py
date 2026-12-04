@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from app import create_app
 
@@ -33,6 +34,25 @@ class AppRouteTests(unittest.TestCase):
         self.assertIn(b"data-date-form", response.data)
         self.assertIn(b"data-slot-list", response.data)
         self.assertIn(b"data-book-appointment", response.data)
+
+    def test_doctor_dashboard_template_renders(self):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 8
+        doctor = {
+            "id": 8,
+            "full_name": "MediSlot Demo Doctor",
+            "email": "demo.doctor@medislot.local",
+            "role": "doctor",
+            "phone": None,
+            "is_active": 1,
+        }
+        with patch("app.auth.get_db_connection") as get_connection:
+            get_connection.return_value.cursor.return_value.fetchone.return_value = doctor
+            response = self.client.get("/dashboard/doctor")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"data-doctor-dashboard", response.data)
+        self.assertIn(b"data-doctor-appointment-list", response.data)
 
     def test_authentication_pages_render(self):
         for path in ("/login", "/register"):

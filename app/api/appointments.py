@@ -650,3 +650,224 @@ def cancel_appointment(appointment_id):
         appointment=_serialize_appointment(appointment, clinic_timezone),
         message="Appointment cancelled successfully.",
     )
+
+
+def _parse_doctor_appointment_filters():
+    from datetime import date as date_type
+
+    clinic_timezone = ZoneInfo(current_app.config["CLINIC_TIMEZONE"])
+    date_value = request.args.get("date")
+    if date_value is None or not date_value.strip():
+        selected_date = datetime.now(clinic_timezone).date()
+    else:
+        try:
+            selected_date = date_type.fromisoformat(date_value)
+        except ValueError:
+            selected_date = None
+
+    status = request.args.get("status")
+    if status not in (None, "booked", "cancelled", "completed", "no_show"):
+        status = "invalid"
+
+    try:
+        page = int(request.args.get("page", "1"))
+    except (TypeError, ValueError):
+        page = 0
+
+    errors = {}
+    if selected_date is None:
+        errors["date"] = "Use a valid date in YYYY-MM-DD format."
+    if status == "invalid":
+        errors["status"] = "Select a valid appointment status."
+    if not 1 <= page <= MAX_PAGE:
+        errors["page"] = "Page must be between 1 and 100000."
+    if errors:
+        return None, errors
+    return {"date": selected_date, "status": status, "page": page}, {}
+
+
+def _serialize_doctor_appointment(row, clinic_timezone):
+    start_at = _to_utc(row["start_at"]).astimezone(clinic_timezone)
+    end_at = _to_utc(row["end_at"]).astimezone(clinic_timezone)
+    fee = row.get("consultation_fee")
+    return {
+        "id": row["id"],
+        "patient_id": row["patient_id"],
+        "patient_name": row["patient_name"],
+        "patient_phone": row["patient_phone"],
+        "doctor_id": row["doctor_id"],
+        "start_at": start_at.isoformat(timespec="minutes"),
+        "end_at": end_at.isoformat(timespec="minutes"),
+        "status": row["status"],
+        "reason": row["reason"],
+        "duration_minutes": row["appointment_duration_minutes"],
+        "consultation_fee": format(fee, ".2f") if fee is not None else None,
+    }
+
+
+def _load_doctor_appointment(cursor, appointment_id, doctor_user_id):
+    cursor.execute(
+        """
+        SELECT a.id, a.patient_id, a.doctor_id, a.start_at, a.end_at,
+               a.status, a.reason, d.appointment_duration_minutes,
+               d.consultation_fee, pu.full_name AS patient_name,
+               pu.phone AS patient_phone
+        FROM appointments a
+        JOIN doctors d ON d.id = a.doctor_id
+        JOIN users pu ON pu.id = a.patient_id
+        WHERE a.id = %s AND d.user_id = %s
+        """,
+        (appointment_id, doctor_user_id),
+    )
+    return cursor.fetchone()
+
+
+@appointments_bp.get("/doctor/appointments")
+@roles_required("doctor")
+def list_doctor_appointments():
+    filters, errors = _parse_doctor_appointment_filters()
+    if errors:
+        return api_error(
+            400,
+            "validation_error",
+            "Correct the appointment filters and try again.",
+            errors,
+        )
+
+    clinic_timezone = ZoneInfo(current_app.config["CLINIC_TIMEZONE"])
+    day_start, day_end = _clinic_day_bounds(filters["date"], clinic_timezone)
+    clauses = ["d.user_id = %s", "a.start_at >= %s", "a.start_at < %s"]
+    parameters = [g.current_user["id"], day_start, day_end]
+    if filters["status"] is not None:
+        clauses.append("a.status = %s")
+        parameters.append(filters["status"])
+    where_clause = " AND ".join(clauses)
+
+    select = """
+        SELECT a.id, a.patient_id, a.doctor_id, a.start_at, a.end_at,
+               a.status, a.reason, d.appointment_duration_minutes,
+               d.consultation_fee, pu.full_name AS patient_name,
+               pu.phone AS patient_phone
+        FROM appointments a
+        JOIN doctors d ON d.id = a.doctor_id
+        JOIN users pu ON pu.id = a.patient_id
+    """
+    connection = get_db_connection()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM appointments a JOIN doctors d ON d.id = a.doctor_id WHERE {}".format(
+                    where_clause
+                ),
+                parameters,
+            )
+            total = cursor.fetchone()["total"]
+            cursor.execute(
+                "{} WHERE {} ORDER BY a.start_at ASC, a.id ASC LIMIT %s OFFSET %s".format(
+                    select, where_clause
+                ),
+                parameters + [PER_PAGE, (filters["page"] - 1) * PER_PAGE],
+            )
+            appointments = [
+                _serialize_doctor_appointment(row, clinic_timezone)
+                for row in cursor.fetchall()
+            ]
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+    pages = (total + PER_PAGE - 1) // PER_PAGE
+    return jsonify(
+        appointments=appointments,
+        date=filters["date"].isoformat(),
+        status=filters["status"],
+        timezone=current_app.config["CLINIC_TIMEZONE"],
+        pagination={
+            "page": filters["page"],
+            "per_page": PER_PAGE,
+            "total": total,
+            "pages": pages,
+            "has_next": filters["page"] < pages,
+        },
+    )
+
+
+@appointments_bp.patch("/doctor/appointments/<int:appointment_id>/status")
+@roles_required("doctor")
+def update_doctor_appointment_status(appointment_id):
+    if not 1 <= appointment_id <= MAX_DATABASE_ID:
+        return api_error(404, "not_found", "Appointment not found.")
+    data, error_response = json_object()
+    if error_response:
+        return error_response
+    unknown = set(data) - {"status"}
+    status = data.get("status")
+    errors = {}
+    if unknown:
+        errors["fields"] = "Unknown fields: {}".format(", ".join(sorted(unknown)))
+    if status not in {"completed", "no_show"}:
+        errors["status"] = "Status must be completed or no_show."
+    if errors:
+        return api_error(
+            400,
+            "validation_error",
+            "Provide a valid appointment status.",
+            errors,
+        )
+
+    connection = get_db_connection()
+    try:
+        connection.start_transaction()
+        cursor = connection.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                """
+                SELECT a.id, a.status, a.start_at, UTC_TIMESTAMP() AS utc_now
+                FROM appointments a
+                JOIN doctors d ON d.id = a.doctor_id
+                WHERE a.id = %s AND d.user_id = %s
+                FOR UPDATE
+                """,
+                (appointment_id, g.current_user["id"]),
+            )
+            appointment = cursor.fetchone()
+            if appointment is None:
+                connection.rollback()
+                return api_error(404, "not_found", "Appointment not found.")
+            if appointment["status"] != "booked":
+                connection.rollback()
+                return api_error(
+                    409,
+                    "appointment_status_not_allowed",
+                    "Only booked appointments can be completed or marked no-show.",
+                )
+            if appointment["start_at"] > appointment["utc_now"]:
+                connection.rollback()
+                return api_error(
+                    409,
+                    "appointment_status_not_allowed",
+                    "The appointment status can be updated only after its start time.",
+                )
+
+            cursor.execute(
+                """
+                UPDATE appointments
+                SET status = %s
+                WHERE id = %s AND status = 'booked'
+                """,
+                (status, appointment_id),
+            )
+            appointment = _load_doctor_appointment(cursor, appointment_id, g.current_user["id"])
+            connection.commit()
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+    clinic_timezone = ZoneInfo(current_app.config["CLINIC_TIMEZONE"])
+    return jsonify(
+        appointment=_serialize_doctor_appointment(appointment, clinic_timezone),
+        message="Appointment status updated successfully.",
+    )

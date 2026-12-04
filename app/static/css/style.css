@@ -869,6 +869,24 @@ textarea.input-control {
   gap: 0.75rem;
 }
 
+.doctor-date-form {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) auto;
+  align-items: end;
+  gap: 0.75rem;
+  max-width: 36rem;
+  margin: 1.5rem 0 0;
+}
+
+.doctor-date-form .form-field {
+  margin: 0;
+}
+
+.doctor-date-form .primary-link {
+  min-height: 2.75rem;
+  justify-content: center;
+}
+
 .reschedule-container {
   grid-column: 1 / -1;
 }

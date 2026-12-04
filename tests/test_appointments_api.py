@@ -150,6 +150,79 @@ class AppointmentApiTests(unittest.TestCase):
         self.assertIn("a.patient_id = %s", cursor.execute.call_args.args[0])
         self.assertEqual(cursor.execute.call_args.args[1], [19, 42])
 
+    def _set_doctor_session(self, client=None):
+        target = client or self.client
+        with target.session_transaction() as session:
+            session["user_id"] = 8
+            session["_csrf_token"] = "appointment-test-csrf"
+
+    def _mock_doctor_auth(self):
+        user = {
+            "id": 8,
+            "full_name": "MediSlot Demo Doctor",
+            "email": "demo.doctor@medislot.local",
+            "role": "doctor",
+            "phone": None,
+            "is_active": 1,
+        }
+        connection = Mock()
+        connection.cursor.return_value.fetchone.return_value = user
+        return patch("app.auth.get_db_connection", return_value=connection)
+
+    def test_doctor_appointment_list_is_scoped_to_signed_in_doctor(self):
+        self._set_doctor_session()
+        connection = Mock()
+        cursor = Mock()
+        connection.cursor.return_value = cursor
+        cursor.fetchone.return_value = {"total": 1}
+        cursor.fetchall.return_value = [
+            {
+                "id": 21,
+                "patient_id": 42,
+                "doctor_id": 3,
+                "patient_name": "Test Patient",
+                "patient_phone": "+910000000001",
+                "start_at": datetime(2026, 12, 8, 3, 30),
+                "end_at": datetime(2026, 12, 8, 4, 0),
+                "status": "booked",
+                "reason": "Checkup",
+                "appointment_duration_minutes": 30,
+                "consultation_fee": Decimal("500.00"),
+            }
+        ]
+
+        with self._mock_doctor_auth(), patch(
+            "app.api.appointments.get_db_connection",
+            return_value=connection,
+        ):
+            response = self.client.get(
+                "/api/v1/doctor/appointments?date=2026-12-08&status=booked"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["appointments"][0]["patient_name"], "Test Patient")
+        self.assertEqual(payload["appointments"][0]["start_at"], "2026-12-08T09:00+05:30")
+        count_query = cursor.execute.call_args_list[0].args
+        self.assertIn("d.user_id = %s", count_query[0])
+        self.assertEqual(count_query[1][0], 8)
+        connection.close.assert_called_once()
+
+    def test_doctor_status_update_requires_completed_or_no_show(self):
+        self._set_doctor_session()
+        with self._mock_doctor_auth(), patch(
+            "app.api.appointments.get_db_connection"
+        ) as get_connection:
+            response = self.client.patch(
+                "/api/v1/doctor/appointments/21/status",
+                json={"status": "cancelled"},
+                headers={"X-CSRF-Token": "appointment-test-csrf"},
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("status", response.get_json()["error"]["fields"])
+        get_connection.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

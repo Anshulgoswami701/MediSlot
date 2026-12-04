@@ -85,11 +85,11 @@ JavaScript `fetch()` se REST APIs connect karna. Booking confirmation, upcoming/
 **Complete jab:** patient UI se appointment lifecycle complete ho aur same doctor/time par duplicate booking na ho. Patient booking, appointment history, cancellation, and rescheduling APIs/UI are implemented and verified with unit tests, MySQL-backed integration checks, and a browser end-to-end flow.
 **Suggested commit:** `feat(appointments): add patient booking workflows`
 
-### Phase 9 — Doctor dashboard
+### Phase 9 — Doctor dashboard — Complete
 
 Aaj ke appointments, date filters, appointment details aur appointment status update karne ke pages/APIs banana.
 
-**Complete jab:** doctor apne appointments hi dekh aur manage kar sake.  
+**Complete jab:** doctor apne appointments hi dekh aur manage kar sake. Doctor-scoped date/status APIs, patient details, pagination, completed/no-show status updates, and the responsive doctor dashboard are implemented and verified.
 **Suggested commit:** `feat(doctor): add daily appointment dashboard`
 
 ### Phase 10 — Admin dashboard aur reports
