@@ -696,3 +696,287 @@ def _format_time(value):
         total_minutes = int(value.total_seconds() // 60)
         return "{:02d}:{:02d}".format(total_minutes // 60, total_minutes % 60)
     raise TypeError("MySQL returned an unsupported TIME value.")
+
+
+ADMIN_PER_PAGE = 20
+ADMIN_MAX_PAGE = 100000
+APPOINTMENT_STATUSES = ("booked", "cancelled", "completed", "no_show")
+
+
+def _utc_clinic_day_bounds(selected_date, clinic_timezone):
+    start = datetime.combine(selected_date, time.min, tzinfo=clinic_timezone)
+    end = datetime.combine(selected_date + timedelta(days=1), time.min, tzinfo=clinic_timezone)
+    return (
+        start.astimezone(timezone.utc).replace(tzinfo=None),
+        end.astimezone(timezone.utc).replace(tzinfo=None),
+    )
+
+
+def _serialize_admin_appointment(row, clinic_timezone):
+    start_at = row["start_at"].replace(tzinfo=timezone.utc).astimezone(clinic_timezone)
+    end_at = row["end_at"].replace(tzinfo=timezone.utc).astimezone(clinic_timezone)
+    fee = row["consultation_fee"]
+    return {
+        "id": row["id"],
+        "patient_id": row["patient_id"],
+        "patient_name": row["patient_name"],
+        "patient_phone": row["patient_phone"],
+        "doctor_id": row["doctor_id"],
+        "doctor_name": row["doctor_name"],
+        "specialty_name": row["specialty_name"],
+        "start_at": start_at.isoformat(timespec="minutes"),
+        "end_at": end_at.isoformat(timespec="minutes"),
+        "status": row["status"],
+        "reason": row["reason"],
+        "duration_minutes": row["appointment_duration_minutes"],
+        "consultation_fee": format(fee, ".2f") if fee is not None else None,
+    }
+
+
+def _parse_admin_appointment_filters():
+    from flask import request
+
+    clinic_timezone = ZoneInfo(current_app.config["CLINIC_TIMEZONE"])
+    today = datetime.now(clinic_timezone).date()
+    from_value = request.args.get("from") or (today - timedelta(days=30)).isoformat()
+    to_value = request.args.get("to") or today.isoformat()
+    try:
+        from_date = date.fromisoformat(from_value)
+    except ValueError:
+        from_date = None
+    try:
+        to_date = date.fromisoformat(to_value)
+    except ValueError:
+        to_date = None
+
+    status = request.args.get("status")
+    if status not in (None, "") and status not in APPOINTMENT_STATUSES:
+        status = "invalid"
+    doctor_id = request.args.get("doctor_id")
+    parsed_doctor_id = None
+    if doctor_id not in (None, ""):
+        try:
+            parsed_doctor_id = int(doctor_id)
+        except (TypeError, ValueError):
+            parsed_doctor_id = -1
+
+    try:
+        page = int(request.args.get("page", "1"))
+    except (TypeError, ValueError):
+        page = 0
+
+    errors = {}
+    if from_date is None:
+        errors["from"] = "Use a valid date in YYYY-MM-DD format."
+    if to_date is None:
+        errors["to"] = "Use a valid date in YYYY-MM-DD format."
+    if from_date and to_date and from_date > to_date:
+        errors["date_range"] = "The from date must not be after the to date."
+    if status == "invalid":
+        errors["status"] = "Select a valid appointment status."
+    if parsed_doctor_id is not None and parsed_doctor_id < 1:
+        errors["doctor_id"] = "Select a valid doctor."
+    if not 1 <= page <= ADMIN_MAX_PAGE:
+        errors["page"] = "Page must be between 1 and 100000."
+    if errors:
+        return None, errors
+    return {
+        "from": from_date,
+        "to": to_date,
+        "status": status or None,
+        "doctor_id": parsed_doctor_id,
+        "q": (request.args.get("q") or "").strip()[:100],
+        "page": page,
+    }, {}
+
+
+@admin_doctors_bp.get("/appointments")
+@roles_required("admin")
+def list_admin_appointments():
+    filters, errors = _parse_admin_appointment_filters()
+    if errors:
+        return api_error(
+            400,
+            "validation_error",
+            "Correct the appointment filters and try again.",
+            errors,
+        )
+
+    clinic_timezone = ZoneInfo(current_app.config["CLINIC_TIMEZONE"])
+    day_start, _ = _utc_clinic_day_bounds(filters["from"], clinic_timezone)
+    _, day_end = _utc_clinic_day_bounds(filters["to"], clinic_timezone)
+    clauses = ["a.start_at >= %s", "a.start_at < %s"]
+    parameters = [day_start, day_end]
+    if filters["status"]:
+        clauses.append("a.status = %s")
+        parameters.append(filters["status"])
+    if filters["doctor_id"] is not None:
+        clauses.append("a.doctor_id = %s")
+        parameters.append(filters["doctor_id"])
+    if filters["q"]:
+        clauses.append("(pu.full_name LIKE %s OR du.full_name LIKE %s)")
+        pattern = "%{}%".format(filters["q"].replace("%", "\\%").replace("_", "\\_"))
+        parameters.extend((pattern, pattern))
+    where_clause = " AND ".join(clauses)
+
+    select = """
+        SELECT a.id, a.patient_id, a.doctor_id, a.start_at, a.end_at,
+               a.status, a.reason, d.appointment_duration_minutes,
+               d.consultation_fee, pu.full_name AS patient_name,
+               pu.phone AS patient_phone, du.full_name AS doctor_name,
+               s.name AS specialty_name
+        FROM appointments a
+        JOIN doctors d ON d.id = a.doctor_id
+        JOIN users pu ON pu.id = a.patient_id
+        JOIN users du ON du.id = d.user_id
+        JOIN specialties s ON s.id = d.specialty_id
+    """
+    connection = get_db_connection()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            count_query = """
+                SELECT COUNT(*) AS total
+                FROM appointments a
+                JOIN doctors d ON d.id = a.doctor_id
+                JOIN users pu ON pu.id = a.patient_id
+                JOIN users du ON du.id = d.user_id
+                WHERE {}
+            """.format(where_clause)
+            cursor.execute(count_query, parameters)
+            total = cursor.fetchone()["total"]
+            cursor.execute(
+                "{} WHERE {} ORDER BY a.start_at DESC, a.id DESC LIMIT %s OFFSET %s".format(
+                    select, where_clause
+                ),
+                parameters + [ADMIN_PER_PAGE, (filters["page"] - 1) * ADMIN_PER_PAGE],
+            )
+            appointments = [
+                _serialize_admin_appointment(row, clinic_timezone)
+                for row in cursor.fetchall()
+            ]
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+    pages = (total + ADMIN_PER_PAGE - 1) // ADMIN_PER_PAGE
+    return jsonify(
+        appointments=appointments,
+        from_date=filters["from"].isoformat(),
+        to_date=filters["to"].isoformat(),
+        timezone=current_app.config["CLINIC_TIMEZONE"],
+        pagination={
+            "page": filters["page"],
+            "per_page": ADMIN_PER_PAGE,
+            "total": total,
+            "pages": pages,
+            "has_next": filters["page"] < pages,
+        },
+    )
+
+
+@admin_doctors_bp.get("/reports/appointments")
+@roles_required("admin")
+def appointment_report():
+    filters, errors = _parse_admin_appointment_filters()
+    if errors:
+        return api_error(
+            400,
+            "validation_error",
+            "Correct the report filters and try again.",
+            errors,
+        )
+
+    clinic_timezone = ZoneInfo(current_app.config["CLINIC_TIMEZONE"])
+    day_start, _ = _utc_clinic_day_bounds(filters["from"], clinic_timezone)
+    _, day_end = _utc_clinic_day_bounds(filters["to"], clinic_timezone)
+    clauses = ["a.start_at >= %s", "a.start_at < %s"]
+    parameters = [day_start, day_end]
+    if filters["doctor_id"] is not None:
+        clauses.append("a.doctor_id = %s")
+        parameters.append(filters["doctor_id"])
+    where_clause = " AND ".join(clauses)
+
+    connection = get_db_connection()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                "SELECT a.status, COUNT(*) AS total FROM appointments a WHERE {} GROUP BY a.status".format(
+                    where_clause
+                ),
+                parameters,
+            )
+            status_rows = cursor.fetchall()
+            cursor.execute(
+                """
+                SELECT a.start_at, a.status
+                FROM appointments a
+                WHERE {}
+                """.format(where_clause),
+                parameters,
+            )
+            date_rows = cursor.fetchall()
+            cursor.execute(
+                """
+                SELECT d.id AS doctor_id, du.full_name AS doctor_name,
+                       a.status, COUNT(*) AS total
+                FROM appointments a
+                JOIN doctors d ON d.id = a.doctor_id
+                JOIN users du ON du.id = d.user_id
+                WHERE {}
+                GROUP BY d.id, du.full_name, a.status
+                ORDER BY du.full_name
+                """.format(where_clause),
+                parameters,
+            )
+            doctor_rows = cursor.fetchall()
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+    totals = {status: 0 for status in APPOINTMENT_STATUSES}
+    for row in status_rows:
+        totals[row["status"]] = row["total"]
+    totals["total"] = sum(totals.values())
+
+    by_date_map = {}
+    for row in date_rows:
+        local_date = row["start_at"].replace(tzinfo=timezone.utc).astimezone(clinic_timezone).date().isoformat()
+        if local_date not in by_date_map:
+            by_date_map[local_date] = {status: 0 for status in APPOINTMENT_STATUSES}
+            by_date_map[local_date]["total"] = 0
+        by_date_map[local_date][row["status"]] += 1
+        by_date_map[local_date]["total"] += 1
+    by_date = [
+        {"date": selected_date, **counts}
+        for selected_date, counts in sorted(by_date_map.items())
+    ]
+
+    by_doctor_map = {}
+    for row in doctor_rows:
+        item = by_doctor_map.setdefault(
+            row["doctor_id"],
+            {
+                "doctor_id": row["doctor_id"],
+                "doctor_name": row["doctor_name"],
+                "total": 0,
+                "booked": 0,
+                "cancelled": 0,
+                "completed": 0,
+                "no_show": 0,
+            },
+        )
+        item[row["status"]] = row["total"]
+        item["total"] += row["total"]
+
+    return jsonify(
+        totals=totals,
+        by_date=by_date,
+        by_doctor=list(by_doctor_map.values()),
+        from_date=filters["from"].isoformat(),
+        to_date=filters["to"].isoformat(),
+        timezone=current_app.config["CLINIC_TIMEZONE"],
+    )

@@ -1,7 +1,7 @@
 import unittest
 from datetime import date, datetime, time
 from decimal import Decimal
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from app import create_app
 from app.api.admin_doctors import (
@@ -109,3 +109,72 @@ class DoctorValidationTests(unittest.TestCase):
             self.assertFalse(
                 _appointments_fit_schedule(cursor, 1, weekly_hours, unavailable_dates)
             )
+
+
+class AdminAppointmentApiTests(unittest.TestCase):
+    def setUp(self):
+        self.app = create_app(
+            {
+                "TESTING": True,
+                "SECRET_KEY": "test-secret-key-for-admin-appointment-tests",
+                "CLINIC_TIMEZONE": "Asia/Kolkata",
+            }
+        )
+        self.client = self.app.test_client()
+        with self.client.session_transaction() as session:
+            session["user_id"] = 9
+            session["_csrf_token"] = "admin-test-csrf"
+
+    def _mock_admin_auth(self):
+        user = {
+            "id": 9,
+            "full_name": "MediSlot Demo Admin",
+            "email": "demo.admin@medislot.local",
+            "role": "admin",
+            "phone": None,
+            "is_active": 1,
+        }
+        connection = Mock()
+        connection.cursor.return_value.fetchone.return_value = user
+        return patch("app.auth.get_db_connection", return_value=connection)
+
+    def test_admin_appointment_report_returns_totals_and_doctor_breakdown(self):
+        connection = Mock()
+        cursor = Mock()
+        connection.cursor.return_value = cursor
+        cursor.fetchall.side_effect = [
+            [
+                {"status": "booked", "total": 2},
+                {"status": "completed", "total": 1},
+            ],
+            [
+                {
+                    "start_at": datetime(2026, 12, 7, 4, 30),
+                    "status": "booked",
+                }
+            ],
+            [
+                {
+                    "doctor_id": 3,
+                    "doctor_name": "Dr. Asha",
+                    "status": "booked",
+                    "total": 2,
+                }
+            ],
+        ]
+
+        with self._mock_admin_auth(), patch(
+            "app.api.admin_doctors.get_db_connection",
+            return_value=connection,
+        ):
+            response = self.client.get(
+                "/api/v1/admin/reports/appointments"
+                "?from=2026-12-01&to=2026-12-31"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["totals"]["total"], 3)
+        self.assertEqual(payload["totals"]["booked"], 2)
+        self.assertEqual(payload["by_doctor"][0]["doctor_name"], "Dr. Asha")
+        connection.close.assert_called_once()

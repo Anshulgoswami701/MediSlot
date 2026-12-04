@@ -67,6 +67,29 @@ class AppRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["Location"], "/login")
 
+    def test_admin_dashboard_and_appointment_pages_render(self):
+        admin = {
+            "id": 9,
+            "full_name": "MediSlot Demo Admin",
+            "email": "demo.admin@medislot.local",
+            "role": "admin",
+            "phone": None,
+            "is_active": 1,
+        }
+        for path, marker in (
+            ("/dashboard/admin", b"data-admin-dashboard"),
+            ("/dashboard/admin/appointments", b"data-admin-appointments"),
+        ):
+            with self.subTest(path=path):
+                client = self.app.test_client()
+                with client.session_transaction() as session:
+                    session["user_id"] = 9
+                with patch("app.auth.get_db_connection") as get_connection:
+                    get_connection.return_value.cursor.return_value.fetchone.return_value = admin
+                    response = client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(marker, response.data)
+
     def test_health_endpoint_returns_json(self):
         response = self.client.get("/api/v1/health")
 

@@ -869,6 +869,91 @@ textarea.input-control {
   gap: 0.75rem;
 }
 
+.admin-action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.admin-action-card {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.8rem;
+  color: #172554;
+  text-decoration: none;
+  background: #f8fafc;
+}
+
+.admin-action-card:hover,
+.admin-action-card:focus-visible {
+  border-color: #14b8a6;
+  background: #f0fdfa;
+}
+
+.admin-action-card span {
+  color: #475569;
+  line-height: 1.5;
+}
+
+.report-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.75rem;
+}
+
+.report-stat {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+.report-stat span {
+  color: #64748b;
+  font-size: 0.82rem;
+}
+
+.report-stat strong {
+  color: #172554;
+  font-size: 1.5rem;
+}
+
+.report-table-wrap {
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.report-table th,
+.report-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.admin-appointment-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #e2e8f0;
+  border-radius: 0.8rem;
+  background: #f8fafc;
+}
+
+.admin-appointment-filters .form-field {
+  margin: 0;
+}
+
 .doctor-date-form {
   display: grid;
   grid-template-columns: minmax(12rem, 18rem) auto;
@@ -924,6 +1009,14 @@ textarea.input-control {
 }
 
 @media (max-width: 480px) {
+  .admin-appointment-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-action-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .header-note {
     display: none;
   }

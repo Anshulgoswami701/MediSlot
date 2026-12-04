@@ -80,7 +80,20 @@ def create_app(test_config=None):
     @app.get("/dashboard/admin")
     @roles_required("admin")
     def admin_dashboard():
-        return _render_dashboard("Admin")
+        return render_template(
+            "admin_dashboard.html",
+            user=g.current_user,
+            clinic_timezone=app.config["CLINIC_TIMEZONE"],
+        )
+
+    @app.get("/dashboard/admin/appointments")
+    @roles_required("admin")
+    def admin_appointments_page():
+        return render_template(
+            "admin_appointments.html",
+            user=g.current_user,
+            clinic_timezone=app.config["CLINIC_TIMEZONE"],
+        )
 
     @app.get("/dashboard/admin/doctors")
     @roles_required("admin")

@@ -165,7 +165,8 @@ Phase 8 implements patient booking, patient-scoped list/detail, rescheduling, an
 
 | Method and path | Access | Purpose |
 | --- | --- | --- |
-| `GET /admin/reports/appointments?from=YYYY-MM-DD&to=YYYY-MM-DD` | Admin | Return appointment counts by status and date range, with optional doctor filter. |
+| `GET /admin/appointments` | Admin | Search/filter/paginate appointments by clinic-local date range, doctor, patient/doctor name, and status. |
+| `GET /admin/reports/appointments?from=YYYY-MM-DD&to=YYYY-MM-DD` | Admin | Return appointment totals by status, by local date, and by doctor for the selected range and optional doctor filter. |
 
 ### API conventions
 

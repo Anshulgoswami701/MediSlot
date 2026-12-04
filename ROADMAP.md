@@ -92,11 +92,11 @@ Aaj ke appointments, date filters, appointment details aur appointment status up
 **Complete jab:** doctor apne appointments hi dekh aur manage kar sake. Doctor-scoped date/status APIs, patient details, pagination, completed/no-show status updates, and the responsive doctor dashboard are implemented and verified.
 **Suggested commit:** `feat(doctor): add daily appointment dashboard`
 
-### Phase 10 — Admin dashboard aur reports
+### Phase 10 — Admin dashboard aur reports — Complete
 
 Doctor management, appointment list/search/filter, aur date/status/doctor ke hisaab se basic reports banana.
 
-**Complete jab:** admin ke CRUD workflows aur reports sahi data dikhayen; non-admin users admin features access na kar saken.  
+**Complete jab:** admin ke CRUD workflows aur reports sahi data dikhayen; non-admin users admin features access na kar saken. Admin dashboard, appointment search/filter/cancellation UI, doctor/status/date reporting, and role-protected APIs are implemented and verified.
 **Suggested commit:** `feat(admin): add management dashboard and reports`
 
 ### Phase 11 — Notifications aur receipt polish

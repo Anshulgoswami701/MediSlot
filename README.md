@@ -50,6 +50,10 @@ Visit `/` to search/filter doctors, `/doctors/<doctor_id>` to view a profile and
 
 Signed-in doctor accounts can open `/dashboard/doctor` to filter appointments by date and status, view patient details, and mark eligible booked visits as completed or no-show. Doctor requests are scoped by the signed-in doctor's profile.
 
+## Admin dashboard
+
+Signed-in admins can open `/dashboard/admin` for a 30-day appointment summary and doctor breakdown. `/dashboard/admin/doctors` manages doctor profiles and availability, while `/dashboard/admin/appointments` provides date/status/doctor/name filters and appointment cancellation.
+
 ## MySQL setup
 
 Install and start MySQL Server locally. Set the MySQL credentials in `.env`, then run the schema and development sample data setup from the project root:

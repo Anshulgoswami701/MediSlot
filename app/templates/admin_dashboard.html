@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin dashboard | MediSlot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/api.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/admin-dashboard.js') }}" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="MediSlot home">Medi<span>Slot</span></a>
+      <nav class="header-actions" aria-label="Admin navigation">
+        <a class="secondary-link" href="/dashboard/admin/doctors">Doctors</a>
+        <a class="secondary-link" href="/dashboard/admin/appointments">Appointments</a>
+        <button class="secondary-link logout-button" type="button" data-logout>Sign out</button>
+      </nav>
+    </header>
+    <main class="admin-page" data-admin-dashboard data-clinic-timezone="{{ clinic_timezone }}">
+      <p class="eyebrow">ADMINISTRATION</p>
+      <h1>Welcome, {{ user.full_name }}</h1>
+      <p class="intro admin-intro">Manage clinic operations and review appointment activity.</p>
+
+      <section class="admin-section" aria-label="Quick actions">
+        <div class="admin-action-grid">
+          <a class="admin-action-card" href="/dashboard/admin/doctors">
+            <strong>Manage doctors</strong>
+            <span>Add, edit, activate, deactivate, and set availability.</span>
+          </a>
+          <a class="admin-action-card" href="/dashboard/admin/appointments">
+            <strong>Manage appointments</strong>
+            <span>Search appointments and review or cancel bookings.</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="admin-section" aria-labelledby="appointment-report-heading">
+        <h2 id="appointment-report-heading">Appointment report — last 30 days</h2>
+        <p class="form-notice" data-admin-report-notice role="status" aria-live="polite"></p>
+        <div class="report-summary" data-admin-report-summary></div>
+      </section>
+
+      <section class="admin-section" aria-labelledby="doctor-report-heading">
+        <h2 id="doctor-report-heading">By doctor</h2>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr><th>Doctor</th><th>Total</th><th>Booked</th><th>Completed</th><th>Cancelled</th><th>No-show</th></tr>
+            </thead>
+            <tbody data-admin-doctor-report></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">MediSlot Clinic Appointment System</footer>
+  </body>
+</html>
