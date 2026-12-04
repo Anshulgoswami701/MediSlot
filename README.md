@@ -5,7 +5,7 @@ MediSlot is a mobile-first clinic and lab appointment booking project built with
 ## Requirements
 
 - Python 3.10 or newer
-- MySQL Server 8.0 or newer
+- MySQL Server 8.0.16 or newer (for enforced `CHECK` constraints)
 - Git
 
 ## Run locally
@@ -31,7 +31,15 @@ Open <http://127.0.0.1:5000/>. The `/api/v1/health` endpoint should return `{"st
 
 ## MySQL setup
 
-Install and start MySQL Server locally. Create a database named `medislot` (or update `MYSQL_DATABASE` in `.env`). Database tables and the Flask connection will be added in the database phase of the roadmap.
+Install and start MySQL Server locally. Set the MySQL credentials in `.env`, then run the schema and development sample data setup from the project root:
+
+```powershell
+python -m scripts.setup_db
+```
+
+The MySQL account in `.env` must be able to create the configured database and its tables. If using the local `root` account, enter its password as `MYSQL_PASSWORD`; never commit or share the `.env` file.
+
+Use `python -m scripts.setup_db --schema-only` to create the database and tables without sample records. The seed creates local demo patient, doctor, and admin accounts with a randomly generated password printed once by the setup command. Store it securely; running the setup again rotates that password. Never use seeded accounts in production.
 
 ## Project structure
 
@@ -46,6 +54,11 @@ app/
     css/
     js/
   templates/
+database/
+  schema.sql
+  seed.sql
+scripts/
+  setup_db.py
 tests/
 run.py
 requirements.txt

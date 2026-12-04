@@ -187,7 +187,7 @@ The database phase will turn these entities into MySQL tables with primary keys,
 ### `doctor_availability`
 
 - `id`, `doctor_id` (FK), `weekday`, `start_time`, `end_time`, `break_start`/`break_end` (optional), `is_available`.
-- Store recurring weekly availability. A doctor's schedule must not contain overlapping active windows for the same weekday.
+- Store recurring weekly availability (`weekday`: 0=Monday through 6=Sunday). A doctor's schedule must not contain overlapping active windows for the same weekday.
 
 ### `doctor_unavailable_dates`
 

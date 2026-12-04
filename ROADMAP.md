@@ -35,11 +35,11 @@ Flask app structure, configuration, templates/static setup, reusable database co
 **Complete jab:** HTML page render ho, `/api/v1/health` JSON return kare, aur errors consistent hon. Flask routes, database connection helper, and API error handling are implemented and covered by tests.
 **Suggested commit:** `feat(api): add flask app and rest api foundation`
 
-### Phase 3 — MySQL schema aur CRUD foundation
+### Phase 3 — MySQL schema aur CRUD foundation — Complete
 
 Users, doctor profiles, specialties, availability rules, unavailable dates aur appointments ke tables banana. Schema SQL file aur development sample data add karna.
 
-**Complete jab:** Flask se MySQL connect ho, tables create hon, aur sample records read/insert ho saken.  
+**Complete jab:** Flask se MySQL connect ho, tables create hon, aur sample records read/insert ho saken. Schema and seed data were applied to local MySQL and verified.
 **Suggested commit:** `feat(db): add mysql schema and database helpers`
 
 > **Scheduling note:** Available appointment times doctor ke working hours se calculate karenge. Booking save karte waqt MySQL transaction/locking ka use karke double-booking rokhenge.
