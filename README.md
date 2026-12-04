@@ -48,4 +48,4 @@ requirements.txt
 ROADMAP.md
 ```
 
-See [ROADMAP.md](ROADMAP.md) to work through the project one phase at a time.
+See [ROADMAP.md](ROADMAP.md) to work through the project one phase at a time. Phase 1 product requirements and API/UI blueprint are in [PROJECT_SPEC.md](PROJECT_SPEC.md).

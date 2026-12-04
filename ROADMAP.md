@@ -21,11 +21,11 @@ Git repository initialize karna, Python virtual environment, Flask install, fold
 **Complete jab:** Flask app VS Code terminal se run ho, MySQL local machine par available ho, aur secrets Git mein track na hon.  
 **Suggested commit:** `chore: initialize flask clinic booking project`
 
-### Phase 1 — Requirements aur UI blueprint
+### Phase 1 — Requirements aur UI blueprint — Complete
 
 Patient, doctor aur admin ke user flows; pages ki list; basic wireframes; database entities; REST API routes aur booking rules define karna.
 
-**Complete jab:** har role ke screens, main flows aur API responsibilities clear hon.  
+**Complete jab:** har role ke screens, main flows aur API responsibilities clear hon. Project decisions [`PROJECT_SPEC.md`](PROJECT_SPEC.md) mein documented hain.
 **Suggested commit:** `docs: define clinic booking flows and api plan`
 
 ### Phase 2 — Flask app aur REST API foundation
