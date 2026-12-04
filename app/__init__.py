@@ -36,6 +36,14 @@ def create_app(test_config=None):
     def index():
         return render_template("index.html")
 
+    @app.get("/doctors/<int:doctor_id>")
+    def doctor_profile_page(doctor_id):
+        return render_template(
+            "doctor_profile.html",
+            doctor_id=doctor_id,
+            clinic_timezone=app.config["CLINIC_TIMEZONE"],
+        )
+
     @app.get("/login")
     def login_page():
         return render_template("login.html", registered=request.args.get("registered") == "1")

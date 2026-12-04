@@ -42,6 +42,10 @@ The API uses a signed Flask session cookie and requires a CSRF token for state-c
 - `GET /api/v1/doctors/<doctor_id>` returns a public doctor profile.
 - `GET /api/v1/doctors/<doctor_id>/availability?date=YYYY-MM-DD` returns open appointment slots with clinic-local times and ISO 8601 timestamps that include the timezone offset. Past, booked, break, and unavailable times are excluded.
 
+## Patient pages
+
+Visit `/` to search/filter doctors, `/doctors/<doctor_id>` to view a profile and select an available time, and `/login` or `/register` for patient authentication. Selecting a time does not reserve it; appointment booking is added in Phase 8.
+
 ## MySQL setup
 
 Install and start MySQL Server locally. Set the MySQL credentials in `.env`, then run the schema and development sample data setup from the project root:

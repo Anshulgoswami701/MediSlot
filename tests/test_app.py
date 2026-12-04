@@ -20,7 +20,18 @@ class AppRouteTests(unittest.TestCase):
         self.assertIn(b"MediSlot", response.data)
         self.assertIn(b'href="/login"', response.data)
         self.assertIn(b'href="/register"', response.data)
+        self.assertIn(b"data-doctor-search", response.data)
+        self.assertIn(b"data-search-form", response.data)
+        self.assertNotIn(b"coming in the next project phase", response.data)
         self.assertIn("text/html", response.content_type)
+
+    def test_public_doctor_profile_page_renders(self):
+        response = self.client.get("/doctors/1")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"data-doctor-profile", response.data)
+        self.assertIn(b"data-date-form", response.data)
+        self.assertIn(b"data-slot-list", response.data)
 
     def test_authentication_pages_render(self):
         for path in ("/login", "/register"):

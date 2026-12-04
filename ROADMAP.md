@@ -69,11 +69,13 @@ Doctor list/search, specialty filters, date filters aur selected date ke availab
 Public specialty, doctor search/profile, and date-specific availability endpoints are implemented and verified with unit tests and MySQL-backed requests.
 **Suggested commit:** `feat(api): add doctor search and availability endpoints`
 
-### Phase 7 — Patient-facing responsive UI
+### Phase 7 — Patient-facing responsive UI — Complete
 
 HTML pages, CSS/Tailwind styling, mobile-first navigation, registration/login forms, doctor search, doctor details aur available-time selection.
 
-**Complete jab:** mobile aur desktop dono par patient doctor aur appointment time dhoondh sake.  
+**Complete jab:** Patient mobile aur desktop par doctors search/filter kar sake, profile dekh sake, aur date ke open times select kar sake. Booking Phase 8 tak reserve/save nahi hoti.
+
+Responsive patient search, profile, and slot-selection pages are implemented and verified in desktop/mobile browser views. Registration and sign-in remain available from the patient navigation.
 **Suggested commit:** `feat(ui): add responsive patient pages`
 
 ### Phase 8 — Booking, cancellation aur rescheduling
