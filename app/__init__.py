@@ -1,8 +1,12 @@
-from flask import Flask, current_app, jsonify, render_template, request
+from flask import Flask, current_app, g, redirect, render_template, request, url_for
 from werkzeug.exceptions import HTTPException
 
 from app.api import api_bp
+from app.api.auth import auth_bp
+from app.api.responses import api_error
+from app.auth import login_required, roles_required
 from app.config import Config
+from app.security import protect_api_mutations
 
 
 def create_app(test_config=None):
@@ -11,27 +15,74 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
+    if not app.config["TESTING"] and (
+        not app.config["SECRET_KEY"]
+        or len(app.config["SECRET_KEY"]) < 32
+        or app.config["SECRET_KEY"].startswith("replace-with-")
+    ):
+        raise RuntimeError(
+            "Set a random SECRET_KEY of at least 32 characters in .env before running MediSlot."
+        )
+
     app.register_blueprint(api_bp)
+    app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
+    app.before_request(protect_api_mutations)
 
     @app.get("/")
     def index():
         return render_template("index.html")
 
+    @app.get("/login")
+    def login_page():
+        return render_template("login.html", registered=request.args.get("registered") == "1")
+
+    @app.get("/register")
+    def register_page():
+        return render_template("register.html")
+
+    @app.get("/dashboard")
+    @login_required
+    def dashboard():
+        return redirect(url_for(f"{g.current_user['role']}_dashboard"))
+
+    @app.get("/dashboard/patient")
+    @roles_required("patient")
+    def patient_dashboard():
+        return _render_dashboard("Patient")
+
+    @app.get("/dashboard/doctor")
+    @roles_required("doctor")
+    def doctor_dashboard():
+        return _render_dashboard("Doctor")
+
+    @app.get("/dashboard/admin")
+    @roles_required("admin")
+    def admin_dashboard():
+        return _render_dashboard("Admin")
+
     @app.errorhandler(HTTPException)
     def handle_http_error(error):
         if request.path.startswith("/api/"):
             status_code = error.code or 500
-            return _json_error(status_code, _error_code(status_code), error.description)
+            return api_error(status_code, _error_code(status_code), error.description)
         return error
 
     @app.errorhandler(Exception)
     def handle_unexpected_error(error):
         current_app.logger.exception("Unhandled application error")
         if request.path.startswith("/api/"):
-            return _json_error(500, "internal_server_error", "An unexpected error occurred.")
+            return api_error(500, "internal_server_error", "An unexpected error occurred.")
         return render_template("500.html"), 500
 
     return app
+
+
+def _render_dashboard(role_name):
+    return render_template(
+        "dashboard.html",
+        role_name=role_name,
+        user=g.current_user,
+    )
 
 
 def _error_code(status_code):
@@ -45,7 +96,3 @@ def _error_code(status_code):
         422: "unprocessable_entity",
         429: "too_many_requests",
     }.get(status_code, "http_error")
-
-
-def _json_error(status_code, code, message):
-    return jsonify(error={"code": code, "message": message}), status_code

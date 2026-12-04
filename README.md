@@ -19,7 +19,7 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env` with a private random `SECRET_KEY` and the credentials for your local MySQL installation. Never commit `.env`.
+Edit `.env` with a private random `SECRET_KEY` (at least 32 characters) and the credentials for your local MySQL installation. Generate a key with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Never commit `.env`. Keep `SESSION_COOKIE_SECURE=0` for local HTTP; enable it in production when serving over HTTPS.
 
 Start the Flask app:
 
@@ -28,6 +28,12 @@ python run.py
 ```
 
 Open <http://127.0.0.1:5000/>. The `/api/v1/health` endpoint should return `{"status": "ok"}`.
+
+## Authentication
+
+Patient registration is available at `/register`; sign-in is at `/login`. Passwords must be at least 12 characters. Doctor and admin accounts are provisioned separately. Successful sign-in opens the account's role-specific dashboard; appointment features will be added in later phases.
+
+The API uses a signed Flask session cookie and requires a CSRF token for state-changing API requests. Session cookies are `HttpOnly` and `SameSite=Lax`; set `SESSION_COOKIE_SECURE=1` when deploying over HTTPS.
 
 ## MySQL setup
 

@@ -20,6 +20,9 @@ MediSlot lets patients find doctors, see available appointment times, and manage
 - Admin accounts are provisioned privately; users cannot select an admin role during registration.
 - Doctor accounts are created by an admin.
 - Users can only access records allowed by their role and ownership.
+- Passwords must contain at least 12 characters and are stored as Werkzeug-generated password hashes, never as plaintext.
+- Authenticated requests use a signed Flask session cookie. Session cookies are `HttpOnly` and `SameSite=Lax`; use the `Secure` cookie flag when deployed over HTTPS.
+- Mutating API requests include the session's CSRF token in the `X-CSRF-Token` header.
 
 ## 2. Main user flows
 
@@ -121,6 +124,7 @@ Base path: `/api/v1`. Responses use JSON. Authenticated browser requests use the
 
 | Method and path | Access | Purpose |
 | --- | --- | --- |
+| `GET /auth/csrf` | Public | Issue a session-bound CSRF token for browser requests. |
 | `POST /auth/register` | Public | Create a patient account. |
 | `POST /auth/login` | Public | Sign in and establish a session. |
 | `POST /auth/logout` | Authenticated | End the current session. |

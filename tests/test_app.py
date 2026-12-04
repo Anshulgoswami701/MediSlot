@@ -5,7 +5,7 @@ from app import create_app
 
 class AppRouteTests(unittest.TestCase):
     def setUp(self):
-        self.app = create_app({"TESTING": True})
+        self.app = create_app({"TESTING": True, "SECRET_KEY": "test-secret-key-for-app-tests"})
 
         @self.app.get("/api/v1/test-error")
         def unexpected_api_error():
@@ -18,13 +18,34 @@ class AppRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"MediSlot", response.data)
+        self.assertIn(b'href="/login"', response.data)
+        self.assertIn(b'href="/register"', response.data)
         self.assertIn("text/html", response.content_type)
+
+    def test_authentication_pages_render(self):
+        for path in ("/login", "/register"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(b"data-auth-form", response.data)
+
+    def test_dashboard_redirects_unauthenticated_user_to_login(self):
+        response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/login")
 
     def test_health_endpoint_returns_json(self):
         response = self.client.get("/api/v1/health")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), {"status": "ok"})
+
+    def test_current_user_endpoint_requires_authentication(self):
+        response = self.client.get("/api/v1/auth/me")
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["error"]["code"], "unauthorized")
 
     def test_unknown_api_route_returns_standard_json_error(self):
         response = self.client.get("/api/v1/missing")

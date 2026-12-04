@@ -44,11 +44,11 @@ Users, doctor profiles, specialties, availability rules, unavailable dates aur a
 
 > **Scheduling note:** Available appointment times doctor ke working hours se calculate karenge. Booking save karte waqt MySQL transaction/locking ka use karke double-booking rokhenge.
 
-### Phase 4 — Authentication aur roles
+### Phase 4 — Authentication aur roles — Complete
 
 Patient registration/login/logout, password hashing, Flask session, aur patient/doctor/admin ke liye role-protected routes banana.
 
-**Complete jab:** passwords hash hokar save hon aur har role sirf apne allowed pages/APIs access kar sake.  
+**Complete jab:** passwords hash hokar save hon aur har role sirf apne allowed pages/APIs access kar sake. Auth flows, CSRF protection, and role-specific dashboard access are implemented and verified.
 **Suggested commit:** `feat(auth): add login and role-based access`
 
 ### Phase 5 — Doctor profiles aur availability CRUD

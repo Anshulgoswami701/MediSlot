@@ -34,6 +34,35 @@ body {
   background: #fff;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.header-actions a,
+.secondary-link,
+.form-footnote a {
+  color: #0f766e;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.small-primary-link {
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.45rem;
+  background: #0f766e;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.small-primary-link:hover,
+.small-primary-link:focus-visible {
+  background: #115e59;
+}
+
 .brand {
   color: #172554;
   font-size: 1.5rem;
@@ -108,17 +137,114 @@ h1 {
   margin-top: 1.25rem;
 }
 
+.auth-panel {
+  width: min(100% - 2rem, 30rem);
+  margin: auto;
+  padding: 3rem 0;
+}
+
+.auth-panel h1 {
+  font-size: clamp(2rem, 8vw, 3rem);
+}
+
+.auth-panel .intro {
+  margin: 0 0 1.5rem;
+  font-size: 1rem;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.45rem;
+  margin: 1rem 0;
+  color: #1e293b;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.input-control {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #172554;
+  font: inherit;
+}
+
+.input-control:focus-visible {
+  border-color: #0f766e;
+  outline: 3px solid #99f6e4;
+  outline-offset: 1px;
+}
+
+.optional-note,
+.field-hint {
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.form-submit {
+  width: 100%;
+  margin-top: 0.75rem;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.form-submit:disabled,
+.logout-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.form-notice,
+.success-notice {
+  min-height: 1.4rem;
+  color: #166534;
+  line-height: 1.5;
+}
+
+.error-notice {
+  color: #b91c1c;
+}
+
+.form-footnote {
+  margin-top: 1.5rem;
+  color: #475569;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.dashboard-panel {
+  text-align: center;
+}
+
+.logout-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
 .site-footer {
   text-align: center;
 }
 
 @media (max-width: 480px) {
   .header-note {
-    max-width: 9rem;
-    text-align: right;
+    display: none;
   }
 
   .hero {
     padding: 3.5rem 0;
+  }
+
+  .header-actions {
+    gap: 0.65rem;
+    font-size: 0.9rem;
   }
 }

@@ -9,6 +9,8 @@ class DatabaseConnectionTests(unittest.TestCase):
     def setUp(self):
         self.app = create_app(
             {
+                "TESTING": True,
+                "SECRET_KEY": "test-secret-key-for-database-tests",
                 "MYSQL_HOST": "db.example",
                 "MYSQL_PORT": 3307,
                 "MYSQL_DATABASE": "clinic_test",
