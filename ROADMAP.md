@@ -106,11 +106,11 @@ Booking confirmation email aur appointment receipt/PDF add karna. Ye optional fe
 **Complete jab:** receipt sahi appointment details dikhaye aur email failure se booking ka result galat report na ho. Optional SMTP confirmation email, safe failure reporting, patient-owned PDF receipt download, and in-booking/dashboard receipt links are implemented and verified.
 **Suggested commit:** `feat(notifications): add email and appointment receipt`
 
-### Phase 12 — Testing, security aur UI polish
+### Phase 12 — Testing, security aur UI polish — Complete
 
 Python `unittest` se important functions/API flows test karna; input validation, SQL injection protection, role checks, CSRF, responsive layout, accessibility aur error states verify karna.
 
-**Complete jab:** critical booking/auth flows test hon, SQL queries parameterized hon, aur mobile UI usable ho.  
+**Complete jab:** critical booking/auth flows test hon, SQL queries parameterized hon, aur mobile UI usable ho. Full unit suite, cross-role and ownership coverage, CSRF protection, parameterized search coverage, security headers, responsive templates, and safe error responses are implemented and verified.
 **Suggested commit:** `test: cover critical clinic booking flows`
 
 ### Phase 13 — Deployment aur handoff

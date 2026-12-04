@@ -103,3 +103,5 @@ Run the test suite with:
 ```powershell
 python -m unittest discover
 ```
+
+The test suite covers authentication, role-protected dashboards/APIs, appointment ownership and lifecycle, booking conflicts, admin reports, email/PDF behavior, error handling, CSRF protection, and parameterized search inputs. Production responses include basic browser security headers; deploy only with a private secret and HTTPS.

@@ -25,6 +25,9 @@ class AppRouteTests(unittest.TestCase):
         self.assertIn(b"data-search-form", response.data)
         self.assertNotIn(b"coming in the next project phase", response.data)
         self.assertIn("text/html", response.content_type)
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
 
     def test_public_doctor_profile_page_renders(self):
         response = self.client.get("/doctors/1")
@@ -101,6 +104,30 @@ class AppRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.get_json()["error"]["code"], "unauthorized")
+
+    def test_admin_and_doctor_appointment_routes_reject_wrong_roles(self):
+        routes = (
+            ("patient", "/api/v1/doctor/appointments"),
+            ("doctor", "/api/v1/admin/appointments"),
+            ("patient", "/api/v1/admin/reports/appointments"),
+        )
+        for role, path in routes:
+            with self.subTest(role=role, path=path):
+                client = self.app.test_client()
+                with client.session_transaction() as session:
+                    session["user_id"] = 12
+                user = {
+                    "id": 12,
+                    "full_name": "Wrong Role User",
+                    "email": "wrong-role@example.test",
+                    "role": role,
+                    "phone": None,
+                    "is_active": 1,
+                }
+                with patch("app.auth.get_db_connection") as get_connection:
+                    get_connection.return_value.cursor.return_value.fetchone.return_value = user
+                    response = client.get(path)
+                self.assertEqual(response.status_code, 403)
 
     def test_unknown_api_route_returns_standard_json_error(self):
         response = self.client.get("/api/v1/missing")

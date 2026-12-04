@@ -179,6 +179,14 @@ Phase 8 implements patient booking, patient-scoped list/detail, rescheduling, an
 - Public doctor search returns at most 12 doctors per page. Its date filter matches active doctors with working hours and no closure on that date; the availability endpoint determines which actual slots remain open.
 - Availability requests require one valid `YYYY-MM-DD` date and return local `start_time` values plus ISO 8601 `start_at` values with the clinic timezone offset.
 
+### Security and verification conventions
+
+- Every mutating API request requires a session-bound CSRF token.
+- User-provided values are passed to MySQL as query parameters, never concatenated into SQL text.
+- Role checks and patient/doctor ownership checks gate dashboards and appointment routes.
+- API and HTML error responses avoid exposing private exceptions or stack traces.
+- Browser responses set content type, frame, referrer, and content security headers.
+
 ## 5. Data model blueprint
 
 The database phase will turn these entities into MySQL tables with primary keys, foreign keys, unique constraints, and indexes.

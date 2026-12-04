@@ -178,3 +178,24 @@ class AdminAppointmentApiTests(unittest.TestCase):
         self.assertEqual(payload["totals"]["booked"], 2)
         self.assertEqual(payload["by_doctor"][0]["doctor_name"], "Dr. Asha")
         connection.close.assert_called_once()
+
+    def test_admin_appointment_search_uses_q_as_a_parameter(self):
+        connection = Mock()
+        cursor = Mock()
+        connection.cursor.return_value = cursor
+        cursor.fetchone.return_value = {"total": 0}
+        cursor.fetchall.return_value = []
+
+        with self._mock_admin_auth(), patch(
+            "app.api.admin_doctors.get_db_connection",
+            return_value=connection,
+        ):
+            response = self.client.get(
+                "/api/v1/admin/appointments"
+                "?from=2026-12-01&to=2026-12-31&q=Robert%27%20OR%201%3D1"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        count_query = cursor.execute.call_args_list[0]
+        self.assertIn("pu.full_name LIKE %s", count_query.args[0])
+        self.assertIn("%Robert' OR 1=1%", count_query.args[1])

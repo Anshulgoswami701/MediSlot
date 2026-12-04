@@ -34,6 +34,17 @@ def create_app(test_config=None):
     app.register_blueprint(admin_doctors_bp, url_prefix="/api/v1/admin")
     app.before_request(protect_api_mutations)
 
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'",
+        )
+        return response
+
     @app.get("/")
     def index():
         return render_template("index.html")
