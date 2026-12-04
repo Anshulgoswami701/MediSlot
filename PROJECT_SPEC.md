@@ -138,8 +138,10 @@ Base path: `/api/v1`. Responses use JSON. Authenticated browser requests use the
 | `GET /doctors/<doctor_id>` | Public | Get an active doctor's public profile. |
 | `GET /doctors/<doctor_id>/availability?date=YYYY-MM-DD` | Public | Return open appointment start times for a date. |
 | `GET /specialties` | Public | List specialties used by the search filter. |
+| `GET /admin/specialties` | Admin | List specialties for doctor profile forms. |
 | `GET /admin/doctors` | Admin | List doctors, including inactive profiles. |
 | `POST /admin/doctors` | Admin | Create a doctor account/profile. |
+| `GET /admin/doctors/<doctor_id>` | Admin | Read a doctor profile. |
 | `PATCH /admin/doctors/<doctor_id>` | Admin | Update profile or active state. |
 | `GET /admin/doctors/<doctor_id>/availability` | Admin | Read weekly hours and unavailable dates. |
 | `PUT /admin/doctors/<doctor_id>/availability` | Admin | Replace that doctor's weekly hours/unavailable dates. |
@@ -215,6 +217,7 @@ The database phase will turn these entities into MySQL tables with primary keys,
 8. A patient may cancel a future booked appointment. A cancelled appointment does not block the time and remains visible in history.
 9. A doctor/admin may mark a booked appointment completed or no-show; cancelled appointments cannot be completed, and completed/no-show appointments cannot be rescheduled or cancelled.
 10. Admin doctor deactivation does not delete appointments. Existing bookings remain visible to patients/admins and can be resolved by an admin.
+11. Admin schedule changes are rejected with `409` if they make any future booked appointment fall outside working hours, overlap a break, or land on an unavailable date.
 
 ## 7. Phase 1 completion checklist
 

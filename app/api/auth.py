@@ -7,6 +7,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from app.api.responses import api_error
 from app.auth import login_required
 from app.db import get_db_connection
+from app.api.requests import json_object
 from app.security import get_csrf_token
 
 
@@ -14,15 +15,6 @@ auth_bp = Blueprint("auth", __name__)
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128
-
-
-def _request_data():
-    if not request.is_json:
-        return None, api_error(400, "invalid_json", "Send the request body as JSON.")
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return None, api_error(400, "invalid_json", "The JSON body must be an object.")
-    return data, None
 
 
 def _validate_registration(data):
@@ -82,7 +74,7 @@ def csrf_token():
 
 @auth_bp.post("/register")
 def register():
-    data, error_response = _request_data()
+    data, error_response = json_object()
     if error_response:
         return error_response
 
@@ -141,7 +133,7 @@ def register():
 
 @auth_bp.post("/login")
 def login():
-    data, error_response = _request_data()
+    data, error_response = json_object()
     if error_response:
         return error_response
 

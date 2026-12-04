@@ -1,3 +1,4 @@
 Flask>=3.1,<4
 mysql-connector-python>=9.0,<10
 python-dotenv>=1.0,<2
+tzdata>=2024.1,<2027

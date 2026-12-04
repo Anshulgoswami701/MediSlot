@@ -31,7 +31,7 @@ Open <http://127.0.0.1:5000/>. The `/api/v1/health` endpoint should return `{"st
 
 ## Authentication
 
-Patient registration is available at `/register`; sign-in is at `/login`. Passwords must be at least 12 characters. Doctor and admin accounts are provisioned separately. Successful sign-in opens the account's role-specific dashboard; appointment features will be added in later phases.
+Patient registration is available at `/register`; sign-in is at `/login`. Passwords must be at least 12 characters. Doctor and admin accounts are provisioned separately. Successful sign-in opens the account's role-specific dashboard. Admins can manage doctor profiles and their weekly availability at `/dashboard/admin/doctors`; appointment workflows are planned in later phases.
 
 The API uses a signed Flask session cookie and requires a CSRF token for state-changing API requests. Session cookies are `HttpOnly` and `SameSite=Lax`; set `SESSION_COOKIE_SECURE=1` when deploying over HTTPS.
 

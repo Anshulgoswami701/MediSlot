@@ -25,3 +25,4 @@ class Config:
     MYSQL_USER = os.getenv("MYSQL_USER", "root")
     MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
     MYSQL_CONNECTION_TIMEOUT = int(os.getenv("MYSQL_CONNECTION_TIMEOUT", "5"))
+    CLINIC_TIMEZONE = os.getenv("CLINIC_TIMEZONE", "Asia/Kolkata")

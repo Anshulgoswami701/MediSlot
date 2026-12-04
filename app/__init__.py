@@ -2,6 +2,7 @@ from flask import Flask, current_app, g, redirect, render_template, request, url
 from werkzeug.exceptions import HTTPException
 
 from app.api import api_bp
+from app.api.admin_doctors import admin_doctors_bp
 from app.api.auth import auth_bp
 from app.api.responses import api_error
 from app.auth import login_required, roles_required
@@ -26,6 +27,7 @@ def create_app(test_config=None):
 
     app.register_blueprint(api_bp)
     app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
+    app.register_blueprint(admin_doctors_bp, url_prefix="/api/v1/admin")
     app.before_request(protect_api_mutations)
 
     @app.get("/")
@@ -59,6 +61,20 @@ def create_app(test_config=None):
     @roles_required("admin")
     def admin_dashboard():
         return _render_dashboard("Admin")
+
+    @app.get("/dashboard/admin/doctors")
+    @roles_required("admin")
+    def admin_doctors_page():
+        return render_template("admin_doctors.html")
+
+    @app.get("/dashboard/admin/doctors/<int:doctor_id>/availability")
+    @roles_required("admin")
+    def doctor_availability_page(doctor_id):
+        return render_template(
+            "doctor_availability.html",
+            doctor_id=doctor_id,
+            clinic_timezone=app.config["CLINIC_TIMEZONE"],
+        )
 
     @app.errorhandler(HTTPException)
     def handle_http_error(error):

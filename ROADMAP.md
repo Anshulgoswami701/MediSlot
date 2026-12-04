@@ -51,12 +51,14 @@ Patient registration/login/logout, password hashing, Flask session, aur patient/
 **Complete jab:** passwords hash hokar save hon aur har role sirf apne allowed pages/APIs access kar sake. Auth flows, CSRF protection, and role-specific dashboard access are implemented and verified.
 **Suggested commit:** `feat(auth): add login and role-based access`
 
-### Phase 5 — Doctor profiles aur availability CRUD
+### Phase 5 — Doctor profiles aur availability CRUD — Complete
 
 Admin ke liye doctor add/edit/deactivate karna; working hours, break times aur unavailable dates manage karna.
 
-**Complete jab:** doctor aur availability records create/read/update/delete ho saken; invalid ya overlapping timings reject hon.  
-**Suggested commit:** `feat(schedule): add doctor and availability management`
+**Complete jab:** Admin UI aur role-protected APIs se doctor profiles aur schedules manage ho saken; invalid schedules reject hon aur future booked appointments schedule changes se conflict na karen. Doctor records history preserve karne ke liye deactivate hote hain, hard-delete nahi.
+
+Admin doctor management pages, profile/availability APIs, validation, and MySQL-backed CRUD and booking-conflict checks are implemented and verified.
+**Suggested commit:** `feat(schedule): manage doctor profiles and availability`
 
 ### Phase 6 — Doctor search aur availability APIs
 
