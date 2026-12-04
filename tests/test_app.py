@@ -1,0 +1,55 @@
+import unittest
+
+from app import create_app
+
+
+class AppRouteTests(unittest.TestCase):
+    def setUp(self):
+        self.app = create_app({"TESTING": True})
+
+        @self.app.get("/api/v1/test-error")
+        def unexpected_api_error():
+            raise RuntimeError("private diagnostic detail")
+
+        self.client = self.app.test_client()
+
+    def test_homepage_renders_html(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"MediSlot", response.data)
+        self.assertIn("text/html", response.content_type)
+
+    def test_health_endpoint_returns_json(self):
+        response = self.client.get("/api/v1/health")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"status": "ok"})
+
+    def test_unknown_api_route_returns_standard_json_error(self):
+        response = self.client.get("/api/v1/missing")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.get_json()["error"]["code"], "not_found")
+        self.assertEqual(set(response.get_json()["error"]), {"code", "message"})
+
+    def test_wrong_api_method_returns_standard_json_error(self):
+        response = self.client.post("/api/v1/health")
+
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(response.get_json()["error"]["code"], "method_not_allowed")
+
+    def test_unexpected_api_error_is_logged_and_returns_safe_json(self):
+        response = self.client.get("/api/v1/test-error")
+
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(
+            response.get_json(),
+            {
+                "error": {
+                    "code": "internal_server_error",
+                    "message": "An unexpected error occurred.",
+                }
+            },
+        )
+        self.assertNotIn(b"private diagnostic detail", response.data)

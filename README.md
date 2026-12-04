@@ -27,7 +27,7 @@ Start the Flask app:
 python run.py
 ```
 
-Open <http://127.0.0.1:5000/>. The `/health` endpoint should return `{"status": "ok"}`.
+Open <http://127.0.0.1:5000/>. The `/api/v1/health` endpoint should return `{"status": "ok"}`.
 
 ## MySQL setup
 
@@ -37,15 +37,27 @@ Install and start MySQL Server locally. Create a database named `medislot` (or u
 
 ```text
 app/
+  api/
+    __init__.py
+  config.py
+  db.py
   __init__.py
   static/
     css/
     js/
   templates/
+tests/
 run.py
 requirements.txt
 .env.example
 ROADMAP.md
+PROJECT_SPEC.md
 ```
 
 See [ROADMAP.md](ROADMAP.md) to work through the project one phase at a time. Phase 1 product requirements and API/UI blueprint are in [PROJECT_SPEC.md](PROJECT_SPEC.md).
+
+Run the test suite with:
+
+```powershell
+python -m unittest discover
+```

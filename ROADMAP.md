@@ -28,11 +28,11 @@ Patient, doctor aur admin ke user flows; pages ki list; basic wireframes; databa
 **Complete jab:** har role ke screens, main flows aur API responsibilities clear hon. Project decisions [`PROJECT_SPEC.md`](PROJECT_SPEC.md) mein documented hain.
 **Suggested commit:** `docs: define clinic booking flows and api plan`
 
-### Phase 2 — Flask app aur REST API foundation
+### Phase 2 — Flask app aur REST API foundation — Complete
 
 Flask app structure, configuration, templates/static setup, reusable database connection helper, JSON error responses aur health endpoint banana.
 
-**Complete jab:** HTML page render ho, `/api/v1/health` JSON return kare, aur errors consistent hon.  
+**Complete jab:** HTML page render ho, `/api/v1/health` JSON return kare, aur errors consistent hon. Flask routes, database connection helper, and API error handling are implemented and covered by tests.
 **Suggested commit:** `feat(api): add flask app and rest api foundation`
 
 ### Phase 3 — MySQL schema aur CRUD foundation
