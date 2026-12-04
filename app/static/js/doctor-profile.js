@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const signInLink = page.querySelector("[data-sign-in-link]");
   const createAccountLink = page.querySelector("[data-create-account-link]");
   const appointmentsLink = page.querySelector("[data-appointments-link]");
+  const receiptLink = page.querySelector("[data-receipt-link]");
   const bookingDisclaimer = page.querySelector("[data-booking-disclaimer]");
   const loginHeaderLink = document.querySelector("[data-profile-login]");
   const registerHeaderLink = document.querySelector("[data-profile-register]");
@@ -235,6 +236,10 @@ document.addEventListener("DOMContentLoaded", () => {
       selectedSummary.textContent = `Confirmed · ${appointment.start_at}`;
       bookingDisclaimer.textContent = "Your appointment is booked.";
       appointmentsLink.hidden = false;
+      if (receiptLink) {
+        receiptLink.href = `/api/v1/appointments/${appointment.id}/receipt.pdf`;
+        receiptLink.hidden = false;
+      }
       selectedButton?.remove();
       selectedSlot = null;
       selectedButton = null;

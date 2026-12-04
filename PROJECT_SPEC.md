@@ -158,6 +158,7 @@ Base path: `/api/v1`. Responses use JSON. Authenticated browser requests use the
 | `PATCH /appointments/<appointment_id>/status` | Owning Doctor/Admin (later phase) | Mark as completed or no-show, subject to status rules. |
 | `GET /doctor/appointments` | Doctor | List appointments for the signed-in doctor, filtered by clinic-local date and optional status, with pagination. |
 | `PATCH /doctor/appointments/<appointment_id>/status` | Owning Doctor | Mark a started booked appointment as completed or no-show. |
+| `GET /appointments/<appointment_id>/receipt.pdf` | Owning Patient | Download a PDF receipt containing the appointment reference and clinic details. |
 
 Phase 8 implements patient booking, patient-scoped list/detail, rescheduling, and cancellation. The list supports `period=upcoming|past|all`, optional `status`, clinic-local `date`, and `page`; responses include timezone-aware timestamps and pagination metadata. Doctor appointment workflows and admin appointment management remain in their later roadmap phases.
 
@@ -237,6 +238,6 @@ The database phase will turn these entities into MySQL tables with primary keys,
 ## 8. Deferred from the MVP
 
 - Lab test catalogue and lab-specific booking flow.
-- Email reminders, PDF receipts, online payments, and external calendar integration.
+- Email reminders beyond booking confirmation, online payments, and external calendar integration.
 - Multi-clinic tenancy and multiple clinic timezones.
 - Public doctor self-registration.

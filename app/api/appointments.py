@@ -1,13 +1,14 @@
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request, send_file
 
 from app.api.doctors import MAX_DATABASE_ID, _calculate_open_slots
 from app.api.requests import json_object
 from app.api.responses import api_error
 from app.auth import roles_required
 from app.db import get_db_connection
+from app.notifications import build_appointment_receipt_pdf, send_appointment_confirmation
 
 
 appointments_bp = Blueprint("appointments", __name__, url_prefix="/api/v1")
@@ -313,10 +314,52 @@ def create_appointment():
     finally:
         connection.close()
 
+    serialized = _serialize_appointment(appointment, clinic_timezone)
+    notification = send_appointment_confirmation(
+        serialized,
+        g.current_user["email"],
+        g.current_user["full_name"],
+    )
     return jsonify(
-        appointment=_serialize_appointment(appointment, clinic_timezone),
+        appointment=serialized,
+        notification=notification,
         message="Appointment booked successfully.",
     ), 201
+
+
+@appointments_bp.get("/appointments/<int:appointment_id>/receipt.pdf")
+@roles_required("patient")
+def download_patient_receipt(appointment_id):
+    if not 1 <= appointment_id <= MAX_DATABASE_ID:
+        return api_error(404, "not_found", "Appointment not found.")
+    connection = get_db_connection()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            appointment = _load_appointment(
+                cursor, appointment_id, g.current_user["id"]
+            )
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+    if appointment is None:
+        return api_error(404, "not_found", "Appointment not found.")
+
+    clinic_timezone = ZoneInfo(current_app.config["CLINIC_TIMEZONE"])
+    serialized = _serialize_appointment(appointment, clinic_timezone)
+    pdf_bytes = build_appointment_receipt_pdf(
+        serialized,
+        g.current_user["full_name"],
+    )
+    from io import BytesIO
+
+    return send_file(
+        BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name="medislot-appointment-{}.pdf".format(appointment_id),
+    )
 
 
 def _parse_list_filters():

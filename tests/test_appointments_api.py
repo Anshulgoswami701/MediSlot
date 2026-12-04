@@ -9,6 +9,7 @@ from app.api.appointments import (
     _validate_booking,
     _validate_reschedule,
 )
+from app.notifications import build_appointment_receipt_pdf, send_appointment_confirmation
 
 
 class AppointmentApiTests(unittest.TestCase):
@@ -149,6 +150,52 @@ class AppointmentApiTests(unittest.TestCase):
         self.assertEqual(response.get_json()["error"]["code"], "not_found")
         self.assertIn("a.patient_id = %s", cursor.execute.call_args.args[0])
         self.assertEqual(cursor.execute.call_args.args[1], [19, 42])
+
+    def test_disabled_email_returns_safe_notification_result(self):
+        self.app.config["EMAIL_ENABLED"] = False
+        serialized = {
+            "id": 19,
+            "doctor_name": "Dr. Asha",
+            "specialty_name": "General Practice",
+            "start_at": "2026-12-08T09:00+05:30",
+            "status": "booked",
+        }
+        with self.app.app_context():
+            result = send_appointment_confirmation(
+                serialized,
+                "patient@example.com",
+                "Test Patient",
+            )
+        self.assertEqual(result, {"enabled": False, "sent": False})
+
+    def test_pdf_receipt_contains_a_pdf_header(self):
+        serialized = {
+            "id": 19,
+            "doctor_name": "Dr. Asha",
+            "specialty_name": "General Practice",
+            "start_at": "2026-12-08T09:00+05:30",
+            "status": "booked",
+            "duration_minutes": 30,
+            "consultation_fee": "500.00",
+        }
+        pdf = build_appointment_receipt_pdf(serialized, "Test Patient")
+        self.assertTrue(pdf.startswith(b"%PDF"))
+
+    def test_patient_receipt_download_is_ownership_scoped(self):
+        self._set_patient_session()
+        connection = Mock()
+        cursor = Mock()
+        connection.cursor.return_value = cursor
+        cursor.fetchone.return_value = None
+
+        with self._mock_patient_auth(), patch(
+            "app.api.appointments.get_db_connection",
+            return_value=connection,
+        ):
+            response = self.client.get("/api/v1/appointments/19/receipt.pdf")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.get_json()["error"]["code"], "not_found")
 
     def _set_doctor_session(self, client=None):
         target = client or self.client

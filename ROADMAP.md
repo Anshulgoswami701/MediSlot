@@ -99,11 +99,11 @@ Doctor management, appointment list/search/filter, aur date/status/doctor ke his
 **Complete jab:** admin ke CRUD workflows aur reports sahi data dikhayen; non-admin users admin features access na kar saken. Admin dashboard, appointment search/filter/cancellation UI, doctor/status/date reporting, and role-protected APIs are implemented and verified.
 **Suggested commit:** `feat(admin): add management dashboard and reports`
 
-### Phase 11 — Notifications aur receipt polish
+### Phase 11 — Notifications aur receipt polish — Complete
 
 Booking confirmation email aur appointment receipt/PDF add karna. Ye optional features core booking stable hone ke baad karenge.
 
-**Complete jab:** receipt sahi appointment details dikhaye aur email failure se booking ka result galat report na ho.  
+**Complete jab:** receipt sahi appointment details dikhaye aur email failure se booking ka result galat report na ho. Optional SMTP confirmation email, safe failure reporting, patient-owned PDF receipt download, and in-booking/dashboard receipt links are implemented and verified.
 **Suggested commit:** `feat(notifications): add email and appointment receipt`
 
 ### Phase 12 — Testing, security aur UI polish

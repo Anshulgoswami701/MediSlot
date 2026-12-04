@@ -233,6 +233,12 @@ document.addEventListener("DOMContentLoaded", () => {
       details.append(duration, fee);
       card.append(heading, specialty, dateTime, status, details);
 
+      const receiptLink = document.createElement("a");
+      receiptLink.className = "secondary-link";
+      receiptLink.href = `/api/v1/appointments/${appointment.id}/receipt.pdf`;
+      receiptLink.textContent = "Download PDF receipt";
+      card.append(receiptLink);
+
       if (appointment.reason) {
         card.append(makeTextElement("p", "appointment-reason", appointment.reason));
       }

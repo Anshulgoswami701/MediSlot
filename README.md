@@ -54,6 +54,10 @@ Signed-in doctor accounts can open `/dashboard/doctor` to filter appointments by
 
 Signed-in admins can open `/dashboard/admin` for a 30-day appointment summary and doctor breakdown. `/dashboard/admin/doctors` manages doctor profiles and availability, while `/dashboard/admin/appointments` provides date/status/doctor/name filters and appointment cancellation.
 
+## Confirmation email and PDF receipt
+
+Booking confirmation can be sent through SMTP when `EMAIL_ENABLED=1` and the `SMTP_*` values in `.env` are configured. Email delivery failure is logged and reported without changing the successful appointment booking. Patients can download a PDF receipt from `/dashboard/patient` or immediately after confirming a booking. The PDF route is ownership-scoped and requires patient authentication.
+
 ## MySQL setup
 
 Install and start MySQL Server locally. Set the MySQL credentials in `.env`, then run the schema and development sample data setup from the project root:
