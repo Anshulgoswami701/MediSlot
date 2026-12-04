@@ -2,6 +2,7 @@ from flask import Flask, current_app, g, redirect, render_template, request, url
 from werkzeug.exceptions import HTTPException
 
 from app.api import api_bp
+from app.api.appointments import appointments_bp
 from app.api.admin_doctors import admin_doctors_bp
 from app.api.auth import auth_bp
 from app.api.doctors import doctors_bp
@@ -28,6 +29,7 @@ def create_app(test_config=None):
 
     app.register_blueprint(api_bp)
     app.register_blueprint(doctors_bp)
+    app.register_blueprint(appointments_bp)
     app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
     app.register_blueprint(admin_doctors_bp, url_prefix="/api/v1/admin")
     app.before_request(protect_api_mutations)
@@ -60,7 +62,11 @@ def create_app(test_config=None):
     @app.get("/dashboard/patient")
     @roles_required("patient")
     def patient_dashboard():
-        return _render_dashboard("Patient")
+        return render_template(
+            "patient_appointments.html",
+            user=g.current_user,
+            clinic_timezone=app.config["CLINIC_TIMEZONE"],
+        )
 
     @app.get("/dashboard/doctor")
     @roles_required("doctor")

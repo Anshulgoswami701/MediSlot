@@ -32,6 +32,7 @@ class AppRouteTests(unittest.TestCase):
         self.assertIn(b"data-doctor-profile", response.data)
         self.assertIn(b"data-date-form", response.data)
         self.assertIn(b"data-slot-list", response.data)
+        self.assertIn(b"data-book-appointment", response.data)
 
     def test_authentication_pages_render(self):
         for path in ("/login", "/register"):

@@ -31,7 +31,7 @@ Open <http://127.0.0.1:5000/>. The `/api/v1/health` endpoint should return `{"st
 
 ## Authentication
 
-Patient registration is available at `/register`; sign-in is at `/login`. Passwords must be at least 12 characters. Doctor and admin accounts are provisioned separately. Successful sign-in opens the account's role-specific dashboard. Admins can manage doctor profiles and their weekly availability at `/dashboard/admin/doctors`; appointment workflows are planned in later phases.
+Patient registration is available at `/register`; sign-in is at `/login`. Passwords must be at least 12 characters. Doctor and admin accounts are provisioned separately. Successful sign-in opens the account's role-specific dashboard. Patients can manage bookings at `/dashboard/patient`; admins can manage doctor profiles and weekly availability at `/dashboard/admin/doctors`.
 
 The API uses a signed Flask session cookie and requires a CSRF token for state-changing API requests. Session cookies are `HttpOnly` and `SameSite=Lax`; set `SESSION_COOKIE_SECURE=1` when deploying over HTTPS.
 
@@ -44,7 +44,7 @@ The API uses a signed Flask session cookie and requires a CSRF token for state-c
 
 ## Patient pages
 
-Visit `/` to search/filter doctors, `/doctors/<doctor_id>` to view a profile and select an available time, and `/login` or `/register` for patient authentication. Selecting a time does not reserve it; appointment booking is added in Phase 8.
+Visit `/` to search/filter doctors, `/doctors/<doctor_id>` to view a profile and select an available time, and `/login` or `/register` for patient authentication. Patients can book a selected time and view, cancel, or reschedule upcoming appointments at `/dashboard/patient`.
 
 ## MySQL setup
 

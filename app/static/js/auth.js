@@ -9,9 +9,32 @@ async function fetchCsrfToken() {
   return result.csrf_token;
 }
 
+function getSafeReturnPath() {
+  const requestedPath = new URLSearchParams(window.location.search).get("next");
+  if (!requestedPath || !requestedPath.startsWith("/") || requestedPath.startsWith("//")) {
+    return null;
+  }
+  try {
+    const destination = new URL(requestedPath, window.location.origin);
+    if (destination.origin !== window.location.origin) return null;
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return null;
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.querySelector("[data-auth-form]");
   const notice = document.querySelector("[data-form-notice]");
+  const returnPath = getSafeReturnPath();
+
+  if (returnPath) {
+    document.querySelectorAll("[data-preserve-next]").forEach((link) => {
+      const destination = new URL(link.href, window.location.origin);
+      destination.searchParams.set("next", returnPath);
+      link.href = destination;
+    });
+  }
 
   if (form) {
     form.addEventListener("submit", async (event) => {
@@ -42,11 +65,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (form.dataset.authForm === "register") {
-          window.location.assign("/login?registered=1");
+          const loginUrl = new URL("/login", window.location.origin);
+          loginUrl.searchParams.set("registered", "1");
+          if (returnPath) loginUrl.searchParams.set("next", returnPath);
+          window.location.assign(loginUrl);
           return;
         }
 
-        window.location.assign(result.redirect_url);
+        window.location.assign(returnPath || result.redirect_url);
       } catch (error) {
         notice.textContent = error.message || "A network error occurred. Try again.";
         notice.classList.add("error-notice");

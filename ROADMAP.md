@@ -78,11 +78,11 @@ HTML pages, CSS/Tailwind styling, mobile-first navigation, registration/login fo
 Responsive patient search, profile, and slot-selection pages are implemented and verified in desktop/mobile browser views. Registration and sign-in remain available from the patient navigation.
 **Suggested commit:** `feat(ui): add responsive patient pages`
 
-### Phase 8 — Booking, cancellation aur rescheduling
+### Phase 8 — Booking, cancellation aur rescheduling — Complete
 
 JavaScript `fetch()` se REST APIs connect karna. Booking confirmation, upcoming/past appointments, cancel aur reschedule flows banana.
 
-**Complete jab:** patient UI se appointment lifecycle complete ho aur same doctor/time par duplicate booking na ho.  
+**Complete jab:** patient UI se appointment lifecycle complete ho aur same doctor/time par duplicate booking na ho. Patient booking, appointment history, cancellation, and rescheduling APIs/UI are implemented and verified with unit tests, MySQL-backed integration checks, and a browser end-to-end flow.
 **Suggested commit:** `feat(appointments): add patient booking workflows`
 
 ### Phase 9 — Doctor dashboard

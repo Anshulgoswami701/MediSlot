@@ -151,11 +151,13 @@ Base path: `/api/v1`. Responses use JSON. Authenticated browser requests use the
 | Method and path | Access | Purpose |
 | --- | --- | --- |
 | `POST /appointments` | Patient | Book an available doctor/time. |
-| `GET /appointments` | Patient/Doctor/Admin | List only the appointments visible to the signed-in role; support date/status filters. |
-| `GET /appointments/<appointment_id>` | Owning Patient/Doctor/Admin | Read an appointment if role and ownership permit. |
+| `GET /appointments` | Patient (Phase 8); Doctor/Admin dashboards in later phases | List the signed-in patient's own appointments with period, status, clinic-local date, and pagination filters. |
+| `GET /appointments/<appointment_id>` | Owning Patient (Phase 8); Doctor/Admin access in later phases | Read an appointment only when role and ownership permit. |
 | `PATCH /appointments/<appointment_id>` | Owning Patient | Reschedule an upcoming appointment to an available time. |
-| `POST /appointments/<appointment_id>/cancel` | Owning Patient/Admin | Cancel an eligible appointment. |
-| `PATCH /appointments/<appointment_id>/status` | Owning Doctor/Admin | Mark as completed or no-show, subject to status rules. |
+| `POST /appointments/<appointment_id>/cancel` | Owning Patient/Admin | Cancel an eligible upcoming appointment. |
+| `PATCH /appointments/<appointment_id>/status` | Owning Doctor/Admin (later phase) | Mark as completed or no-show, subject to status rules. |
+
+Phase 8 implements patient booking, patient-scoped list/detail, rescheduling, and cancellation. The list supports `period=upcoming|past|all`, optional `status`, clinic-local `date`, and `page`; responses include timezone-aware timestamps and pagination metadata. Doctor appointment workflows and admin appointment management remain in their later roadmap phases.
 
 ### Admin reporting
 

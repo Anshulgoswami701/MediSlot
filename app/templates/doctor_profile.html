@@ -13,8 +13,8 @@
     <header class="site-header">
       <a class="brand" href="/" aria-label="MediSlot home">Medi<span>Slot</span></a>
       <nav class="header-actions" aria-label="Account">
-        <a class="secondary-link" href="/login">Sign in</a>
-        <a class="small-primary-link" href="/register">Create account</a>
+        <a class="secondary-link" data-profile-login href="/login">Sign in</a>
+        <a class="small-primary-link" data-profile-register href="/register">Create account</a>
       </nav>
     </header>
     <main class="patient-page profile-page" data-doctor-profile data-doctor-id="{{ doctor_id }}">
@@ -54,7 +54,15 @@
         <section class="selected-slot" data-selected-slot hidden aria-labelledby="selected-slot-title">
           <h3 id="selected-slot-title">Selected time</h3>
           <p data-selected-summary></p>
-          <p class="field-hint">This time is not reserved. Appointment booking will be available in the next phase.</p>
+          <div class="booking-actions" data-booking-actions hidden>
+            <button class="primary-link" type="button" data-book-appointment>Book this appointment</button>
+            <a class="secondary-link" data-sign-in-link hidden href="/login">Sign in to book</a>
+            <a class="secondary-link" data-create-account-link hidden href="/register">Create a patient account</a>
+            <p class="field-hint" data-booking-access-message></p>
+          </div>
+          <p class="form-notice" data-booking-result role="status" aria-live="polite"></p>
+          <a class="secondary-link" data-appointments-link href="/dashboard/patient" hidden>View my appointments</a>
+          <p class="field-hint" data-booking-disclaimer>This time is not reserved until you confirm the booking.</p>
         </section>
       </section>
     </main>

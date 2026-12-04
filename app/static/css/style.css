@@ -706,6 +706,205 @@ textarea.input-control {
   margin: 0.4rem 0;
 }
 
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.booking-actions .field-hint {
+  flex-basis: 100%;
+}
+
+.booking-actions a {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.appointments-heading {
+  margin: 0 auto 1.5rem;
+}
+
+.appointments-heading h1 {
+  margin: 0.5rem 0;
+  font-size: clamp(2.15rem, 7vw, 3.5rem);
+}
+
+.appointments-heading .intro {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.appointment-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.appointment-tab {
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.appointment-tab.active,
+.appointment-tab:hover,
+.appointment-tab:focus-visible {
+  background: #ccfbf1;
+  color: #115e59;
+}
+
+.appointment-tab:focus-visible {
+  outline: 3px solid #14b8a6;
+  outline-offset: 2px;
+}
+
+.appointment-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.appointment-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #e2e8f0;
+  border-radius: 0.8rem;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 4%);
+}
+
+.appointment-card h2,
+.appointment-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.appointment-card h2 {
+  color: #172554;
+  font-size: 1.25rem;
+}
+
+.appointment-specialty {
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.appointment-time {
+  color: #334155;
+  line-height: 1.5;
+}
+
+.appointment-status {
+  width: fit-content;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.appointment-status.status-cancelled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.appointment-status.status-completed {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.appointment-status.status-no_show {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.appointment-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  margin: 0.25rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.appointment-details div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.appointment-details dt {
+  color: #64748b;
+  font-size: 0.82rem;
+}
+
+.appointment-details dd {
+  margin: 0;
+  color: #172554;
+  font-weight: 700;
+}
+
+.appointment-reason {
+  color: #475569;
+  line-height: 1.5;
+}
+
+.appointment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.reschedule-container {
+  grid-column: 1 / -1;
+}
+
+.reschedule-panel {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.65rem;
+  background: #f8fafc;
+}
+
+.reschedule-form {
+  display: grid;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.reschedule-form .form-field {
+  margin: 0;
+}
+
+.reschedule-form .secondary-button {
+  justify-self: start;
+}
+
+.compact-slot-list {
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+}
+
+.find-doctor-link {
+  margin-top: 1.5rem;
+}
+
 @media (max-width: 480px) {
   .header-note {
     display: none;
@@ -753,6 +952,16 @@ textarea.input-control {
   .pagination-controls {
     gap: 0.5rem;
   }
+
+  .appointment-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .appointment-tab {
+    padding: 0.5rem;
+    font-size: 0.9rem;
+  }
 }
 
 @media (min-width: 700px) {
@@ -772,5 +981,9 @@ textarea.input-control {
 
   .date-picker-form .form-submit {
     min-width: 10rem;
+  }
+
+  .reschedule-form {
+    grid-template-columns: minmax(12rem, 1fr) auto;
   }
 }

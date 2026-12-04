@@ -173,6 +173,8 @@ class AuthenticationTests(unittest.TestCase):
                     get_connection.return_value.cursor.return_value.fetchone.return_value = user
                     allowed = client.get("/dashboard/{}".format(role))
                     self.assertEqual(allowed.status_code, 200)
+                    if role == "patient":
+                        self.assertIn(b"data-patient-appointments", allowed.data)
                     for other_role in dashboard_roles:
                         if other_role != role:
                             denied = client.get("/dashboard/{}".format(other_role))
