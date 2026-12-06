@@ -23,6 +23,22 @@ body {
   flex-direction: column;
 }
 
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  border-radius: 0.45rem;
+  background: #172554;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
 .site-header,
 .site-footer {
   width: 100%;

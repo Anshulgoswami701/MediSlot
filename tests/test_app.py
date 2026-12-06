@@ -24,11 +24,19 @@ class AppRouteTests(unittest.TestCase):
         self.assertIn(b'href="/register"', response.data)
         self.assertIn(b"data-doctor-search", response.data)
         self.assertIn(b"data-search-form", response.data)
+        self.assertIn(b'href="#main-content"', response.data)
         self.assertNotIn(b"coming in the next project phase", response.data)
         self.assertIn("text/html", response.content_type)
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
         self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
+        self.assertIn("script-src 'self'", response.headers["Content-Security-Policy"])
+        self.assertIn("style-src 'self'", response.headers["Content-Security-Policy"])
+        self.assertEqual(
+            response.headers["Cross-Origin-Opener-Policy"],
+            "same-origin",
+        )
+        self.assertIn("camera=()", response.headers["Permissions-Policy"])
 
     def test_admin_dashboard_does_not_use_dynamic_inner_html(self):
         script_path = (
@@ -73,11 +81,36 @@ class AppRouteTests(unittest.TestCase):
         self.assertIn(b"data-doctor-appointment-list", response.data)
 
     def test_authentication_pages_render(self):
-        for path in ("/login", "/register"):
+        for path in ("/login", "/register", "/forgot-password"):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b"data-auth-form", response.data)
+
+    def test_login_links_to_password_recovery(self):
+        response = self.client.get("/login")
+
+        self.assertIn(b'href="/forgot-password"', response.data)
+
+    def test_reset_password_page_does_not_cache_reset_tokens(self):
+        from app.password_reset import create_reset_token
+
+        with self.app.app_context():
+            token = create_reset_token(1, "current-password-hash")
+
+        response = self.client.get("/reset-password/{}".format(token))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+        self.assertIn(b"data-auth-form=\"password-reset-confirm\"", response.data)
+
+    def test_expired_or_invalid_reset_link_is_not_shown_as_usable(self):
+        response = self.client.get("/reset-password/not-a-valid-token")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"This reset link is invalid or expired.", response.data)
+        self.assertNotIn(b"data-auth-form=\"password-reset-confirm\"", response.data)
 
     def test_dashboard_redirects_unauthenticated_user_to_login(self):
         response = self.client.get("/dashboard")

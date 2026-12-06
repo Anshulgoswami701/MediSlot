@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
       <a class="brand" href="/" aria-label="MediSlot home">Medi<span>Slot</span></a>
       <span class="header-note">Clinic appointments, made simpler</span>
@@ -16,7 +17,7 @@
         <a class="small-primary-link" href="/register">Create account</a>
       </nav>
     </header>
-    <main class="patient-page" data-doctor-search>
+    <main id="main-content" class="patient-page" data-doctor-search>
       <section class="patient-hero">
         <p class="eyebrow">CARE THAT FITS YOUR DAY</p>
         <h1>Find the right doctor for you.</h1>

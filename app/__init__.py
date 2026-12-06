@@ -1,4 +1,4 @@
-from flask import Flask, current_app, g, redirect, render_template, request, url_for
+from flask import Flask, current_app, g, make_response, redirect, render_template, request, url_for
 from werkzeug.exceptions import HTTPException
 
 from app.api import api_bp
@@ -9,6 +9,7 @@ from app.api.doctors import doctors_bp
 from app.api.responses import api_error
 from app.auth import login_required, roles_required
 from app.config import Config
+from app.password_reset import read_reset_token
 from app.security import protect_api_mutations
 
 
@@ -39,9 +40,15 @@ def create_app(test_config=None):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=(), payment=()",
+        )
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'",
+            "default-src 'self'; script-src 'self'; style-src 'self'; "
+            "base-uri 'self'; frame-ancestors 'none'; object-src 'none'",
         )
         return response
 
@@ -60,6 +67,23 @@ def create_app(test_config=None):
     @app.get("/login")
     def login_page():
         return render_template("login.html", registered=request.args.get("registered") == "1")
+
+    @app.get("/forgot-password")
+    def forgot_password_page():
+        return render_template("forgot_password.html")
+
+    @app.get("/reset-password/<token>")
+    def reset_password_page(token):
+        response = make_response(
+            render_template(
+                "reset_password.html",
+                token=token,
+                token_valid=bool(read_reset_token(token)),
+            )
+        )
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
 
     @app.get("/register")
     def register_page():

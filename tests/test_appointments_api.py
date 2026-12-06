@@ -1,10 +1,13 @@
 import unittest
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from unittest.mock import Mock, patch
+from zoneinfo import ZoneInfo
 
 from app import create_app
 from app.api.appointments import (
+    _active_doctor,
+    _lock_booked_appointments_for_day,
     _parse_start_at,
     _validate_booking,
     _validate_reschedule,
@@ -75,6 +78,42 @@ class AppointmentApiTests(unittest.TestCase):
 
         self.assertIsNone(reschedule)
         self.assertIn("fields", errors)
+
+    def test_doctor_lookup_uses_row_lock_when_requested(self):
+        cursor = Mock()
+        cursor.fetchone.return_value = {
+            "id": 3,
+            "doctor_active": 1,
+            "user_active": 1,
+            "appointment_duration_minutes": 30,
+        }
+
+        doctor = _active_doctor(cursor, 3, lock=True)
+
+        self.assertEqual(doctor["id"], 3)
+        query, parameters = cursor.execute.call_args.args
+        self.assertIn("FOR UPDATE", query)
+        self.assertEqual(parameters, (3,))
+
+    def test_booked_appointments_are_locked_for_the_selected_day(self):
+        cursor = Mock()
+        cursor.fetchall.return_value = []
+        clinic_timezone = ZoneInfo("Asia/Kolkata")
+
+        _lock_booked_appointments_for_day(
+            cursor,
+            3,
+            date(2026, 12, 8),
+            clinic_timezone,
+            exclude_id=19,
+        )
+
+        query, parameters = cursor.execute.call_args.args
+        self.assertIn("status = 'booked'", query)
+        self.assertIn("id <> %s", query)
+        self.assertIn("FOR UPDATE", query)
+        self.assertEqual(parameters[0], 3)
+        self.assertEqual(parameters[-1], 19)
 
     def test_booking_rejects_invalid_time_before_database_access(self):
         self._set_patient_session()

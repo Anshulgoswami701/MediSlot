@@ -1,23 +1,33 @@
 import re
 
 import mysql.connector
-from flask import Blueprint, g, jsonify, request, session, url_for
+from flask import Blueprint, current_app, g, jsonify, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.api.responses import api_error
 from app.auth import login_required
 from app.db import get_db_connection
 from app.api.requests import json_object
+from app.notifications import send_password_reset_email
 from app.password_policy import (
     LOGIN_PASSWORD_MAX_LENGTH,
     PASSWORD_REQUIREMENT,
     is_valid_password,
+)
+from app.password_reset import (
+    create_reset_token,
+    read_reset_token,
+    reset_token_matches_password,
 )
 from app.security import get_csrf_token
 
 
 auth_bp = Blueprint("auth", __name__)
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+RESET_LINK_MESSAGE = (
+    "If an active account uses that email, a password reset link will be sent."
+)
+INVALID_RESET_MESSAGE = "This reset link is invalid or expired. Request a new one."
 
 
 def _validate_registration(data):
@@ -189,6 +199,119 @@ def login():
         csrf_token=csrf_token_value,
         redirect_url=url_for(dashboard_endpoint),
     )
+
+
+@auth_bp.post("/password-reset")
+def request_password_reset():
+    data, error_response = json_object()
+    if error_response:
+        return error_response
+
+    email = data.get("email")
+    if not isinstance(email, str):
+        return api_error(400, "validation_error", "Enter a valid email address.")
+    normalized_email = email.strip().casefold()
+    if len(normalized_email) > 254 or not EMAIL_PATTERN.fullmatch(normalized_email):
+        return api_error(400, "validation_error", "Enter a valid email address.")
+
+    if not current_app.config["EMAIL_ENABLED"]:
+        response, status_code = api_error(
+            503,
+            "password_reset_unavailable",
+            "Password reset email is not configured. Contact the clinic for help.",
+        )
+        response.headers["Cache-Control"] = "no-store"
+        return response, status_code
+
+    connection = get_db_connection()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                """
+                SELECT id, email, password_hash
+                FROM users
+                WHERE email = %s AND is_active = TRUE
+                """,
+                (normalized_email,),
+            )
+            user = cursor.fetchone()
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+    if user is not None:
+        token = create_reset_token(user["id"], user["password_hash"])
+        reset_url = "{}{}".format(
+            current_app.config["PUBLIC_BASE_URL"].rstrip("/"),
+            url_for("reset_password_page", token=token),
+        )
+        send_password_reset_email(user["email"], reset_url)
+
+    response = jsonify(message=RESET_LINK_MESSAGE)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@auth_bp.post("/password-reset/confirm")
+def confirm_password_reset():
+    data, error_response = json_object()
+    if error_response:
+        return error_response
+
+    token = data.get("token")
+    password = data.get("password")
+    if not isinstance(token, str) or len(token) > 2048:
+        return api_error(400, "invalid_reset_link", INVALID_RESET_MESSAGE)
+    if not is_valid_password(password):
+        return api_error(
+            400,
+            "validation_error",
+            "Choose a stronger password.",
+            fields={"password": PASSWORD_REQUIREMENT},
+        )
+
+    payload = read_reset_token(token)
+    if payload is None:
+        return api_error(400, "invalid_reset_link", INVALID_RESET_MESSAGE)
+
+    connection = get_db_connection()
+    try:
+        connection.start_transaction()
+        cursor = connection.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                """
+                SELECT id, password_hash
+                FROM users
+                WHERE id = %s AND is_active = TRUE
+                FOR UPDATE
+                """,
+                (payload["user_id"],),
+            )
+            user = cursor.fetchone()
+            if user is None or not reset_token_matches_password(
+                payload,
+                user["password_hash"],
+            ):
+                connection.rollback()
+                return api_error(400, "invalid_reset_link", INVALID_RESET_MESSAGE)
+
+            cursor.execute(
+                "UPDATE users SET password_hash = %s WHERE id = %s",
+                (generate_password_hash(password), user["id"]),
+            )
+            connection.commit()
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+    session.clear()
+    response = jsonify(message="Password updated. You can now sign in.")
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @auth_bp.post("/logout")

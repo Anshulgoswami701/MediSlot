@@ -20,7 +20,7 @@ MediSlot lets patients find doctors, see available appointment times, and manage
 - Admin accounts are provisioned privately; users cannot select an admin role during registration.
 - Doctor accounts are created by an admin.
 - Users can only access records allowed by their role and ownership.
-- New passwords must contain 6-10 characters, including uppercase, lowercase, and a number (special characters are optional). Existing passwords remain valid for sign-in. Passwords are stored as Werkzeug-generated hashes, never as plaintext.
+- New passwords must contain 12-128 characters, including uppercase, lowercase, and a number (special characters are optional). Existing passwords remain valid for sign-in. Passwords are stored as Werkzeug-generated hashes, never as plaintext.
 - Authenticated requests use a signed Flask session cookie. Session cookies are `HttpOnly` and `SameSite=Lax`; use the `Secure` cookie flag when deployed over HTTPS.
 - Mutating API requests include the session's CSRF token in the `X-CSRF-Token` header.
 

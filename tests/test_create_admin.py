@@ -7,7 +7,7 @@ from scripts.create_admin import create_admin
 
 class CreateAdminTests(unittest.TestCase):
     def test_create_admin_accepts_passwords_at_both_length_limits(self):
-        for password in ("Abc123", "Abcdef1234"):
+        for password in ("Abcdef123456", "Abcdef123456" + "X" * 116):
             with self.subTest(length=len(password)):
                 with patch("scripts.create_admin.mysql.connector.connect") as connect:
                     email = create_admin("MediSlot Admin", "ADMIN@example.com", password)
@@ -16,10 +16,10 @@ class CreateAdminTests(unittest.TestCase):
                 connect.return_value.commit.assert_called_once_with()
 
     def test_create_admin_rejects_passwords_outside_length_limits(self):
-        for password in ("Abc12", "Abcdef12345", "abcdef1", "ABCDEF1", "Abcdefg"):
+        for password in ("Abc12", "Abcdef123456" + "X" * 117, "abcdef123456", "ABCDEF123456", "Abcdefghijkl"):
             with self.subTest(length=len(password)):
                 with patch("scripts.create_admin.mysql.connector.connect") as connect:
-                    with self.assertRaisesRegex(ValueError, "6-10 characters"):
+                    with self.assertRaisesRegex(ValueError, "12-128 characters"):
                         create_admin("MediSlot Admin", "admin@example.com", password)
 
                 connect.assert_not_called()

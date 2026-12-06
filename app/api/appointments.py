@@ -180,6 +180,31 @@ def _open_slots_for_date(
     )
 
 
+def _lock_booked_appointments_for_day(
+    cursor,
+    doctor_id,
+    selected_date,
+    clinic_timezone,
+    exclude_id=None,
+):
+    day_start, day_end = _clinic_day_bounds(selected_date, clinic_timezone)
+    query = """
+        SELECT id, start_at, end_at
+        FROM appointments
+        WHERE doctor_id = %s
+          AND status = 'booked'
+          AND start_at < %s
+          AND end_at > %s
+    """
+    parameters = [doctor_id, day_end, day_start]
+    if exclude_id is not None:
+        query += " AND id <> %s"
+        parameters.append(exclude_id)
+    query += " FOR UPDATE"
+    cursor.execute(query, parameters)
+    return cursor.fetchall()
+
+
 def _slot_start_utc(slot):
     return datetime.fromisoformat(slot["start_at"]).astimezone(timezone.utc)
 
@@ -276,6 +301,12 @@ def create_appointment():
                 connection.rollback()
                 return api_error(409, "doctor_unavailable", "This doctor is not accepting appointments.")
 
+            _lock_booked_appointments_for_day(
+                cursor,
+                doctor["id"],
+                local_start.date(),
+                clinic_timezone,
+            )
             slots = _open_slots_for_date(
                 cursor,
                 doctor["id"],
@@ -581,6 +612,13 @@ def reschedule_patient_appointment(appointment_id):
                     "Only upcoming booked appointments can be rescheduled.",
                 )
 
+            _lock_booked_appointments_for_day(
+                cursor,
+                doctor["id"],
+                local_start.date(),
+                clinic_timezone,
+                exclude_id=appointment_id,
+            )
             slots = _open_slots_for_date(
                 cursor,
                 doctor["id"],

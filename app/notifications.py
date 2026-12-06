@@ -111,3 +111,44 @@ def send_appointment_confirmation(appointment, patient_email, patient_name):
     except Exception:
         current_app.logger.exception("Appointment confirmation email failed")
         return {"enabled": True, "sent": False}
+
+
+def send_password_reset_email(recipient, reset_url):
+    if not current_app.config["EMAIL_ENABLED"]:
+        return False
+
+    host = current_app.config["SMTP_HOST"]
+    if not host:
+        current_app.logger.error("Password reset email failed: SMTP_HOST is not configured.")
+        return False
+
+    message = EmailMessage()
+    message["Subject"] = "Reset your MediSlot password"
+    message["From"] = current_app.config["SMTP_FROM"] or current_app.config["SMTP_USER"]
+    message["To"] = recipient
+    message.set_content(
+        "A password reset was requested for your MediSlot account.\n\n"
+        "Use this link within the next hour to choose a new password:\n"
+        "{}\n\n"
+        "If you did not request this, you can ignore this email.".format(reset_url)
+    )
+
+    try:
+        port = current_app.config["SMTP_PORT"]
+        if current_app.config["SMTP_USE_TLS"]:
+            smtp = smtplib.SMTP(host, port, timeout=10)
+        else:
+            smtp = smtplib.SMTP(host, port, timeout=10)
+        with smtp:
+            if current_app.config["SMTP_USE_TLS"]:
+                smtp.starttls()
+            if current_app.config["SMTP_USER"]:
+                smtp.login(
+                    current_app.config["SMTP_USER"],
+                    current_app.config["SMTP_PASSWORD"],
+                )
+            smtp.send_message(message)
+        return True
+    except (OSError, smtplib.SMTPException):
+        current_app.logger.exception("Password reset email delivery failed")
+        return False

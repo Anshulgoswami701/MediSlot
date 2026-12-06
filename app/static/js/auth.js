@@ -48,7 +48,7 @@ function createSuggestedPassword() {
     digits[getSecureRandomIndex(digits.length)],
   ];
 
-  while (password.length < 10) {
+  while (password.length < 16) {
     password.push(alphabet[getSecureRandomIndex(alphabet.length)]);
   }
 
@@ -122,6 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       notice.textContent = "";
+      notice.classList.remove("error-notice");
       const submit = form.querySelector("button[type=submit]");
       submit.disabled = true;
 
@@ -143,6 +144,17 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!response.ok) {
           notice.textContent = result.error?.message || "The request could not be completed.";
           notice.classList.add("error-notice");
+          return;
+        }
+
+        if (form.dataset.authForm === "password-reset-request") {
+          notice.textContent = result.message;
+          return;
+        }
+
+        if (form.dataset.authForm === "password-reset-confirm") {
+          notice.textContent = result.message;
+          form.hidden = true;
           return;
         }
 

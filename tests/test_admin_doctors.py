@@ -17,7 +17,7 @@ class DoctorValidationTests(unittest.TestCase):
             {
                 "full_name": "  Dr. Asha  ",
                 "email": " ASHA@example.com ",
-                "password": "Doctor123",
+                "password": "Doctor123456789",
                 "specialty_id": 2,
                 "consultation_fee": "500.00",
             }
@@ -32,9 +32,9 @@ class DoctorValidationTests(unittest.TestCase):
     def test_doctor_password_must_meet_length_and_character_requirements(self):
         for password, is_valid in (
             ("Abc12", False),
-            ("Abc123", True),
-            ("Abcdef1234", True),
-            ("Abcdef12345", False),
+            ("Abcdef123456", True),
+            ("Abcdef123456" + "X" * 116, True),
+            ("Abcdef123456" + "X" * 117, False),
             ("abcdef1", False),
             ("ABCDEF1", False),
             ("Abcdefg", False),

@@ -2,11 +2,12 @@ import secrets
 import string
 
 
-PASSWORD_MIN_LENGTH = 6
-PASSWORD_MAX_LENGTH = 10
+PASSWORD_MIN_LENGTH = 12
+PASSWORD_MAX_LENGTH = 128
 LOGIN_PASSWORD_MAX_LENGTH = 128
+GENERATED_PASSWORD_LENGTH = 16
 PASSWORD_REQUIREMENT = (
-    "Password must be 6-10 characters and include uppercase, lowercase, and a number."
+    "Password must be 12-128 characters and include uppercase, lowercase, and a number."
 )
 
 
@@ -29,7 +30,7 @@ def generate_password():
     ]
     characters.extend(
         secrets.choice(alphabet)
-        for _ in range(PASSWORD_MAX_LENGTH - len(characters))
+        for _ in range(GENERATED_PASSWORD_LENGTH - len(characters))
     )
     secrets.SystemRandom().shuffle(characters)
     return "".join(characters)
