@@ -1,12 +1,12 @@
 import argparse
 import re
-import secrets
 from pathlib import Path
 
 import mysql.connector
 from werkzeug.security import generate_password_hash
 
 from app.config import Config
+from app.password_policy import generate_password
 
 ROOT = Path(__file__).resolve().parents[1]
 DATABASE_DIR = ROOT / "database"
@@ -33,7 +33,7 @@ def _execute_sql_file(cursor, sql_path, replacements=None):
 
 def setup_database(include_seed=True):
     database_name = _validate_database_name(Config.MYSQL_DATABASE)
-    demo_password = secrets.token_urlsafe(18) if include_seed else None
+    demo_password = generate_password() if include_seed else None
     connection = mysql.connector.connect(
         host=Config.MYSQL_HOST,
         port=Config.MYSQL_PORT,

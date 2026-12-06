@@ -23,10 +23,92 @@ function getSafeReturnPath() {
   }
 }
 
+function getSecureRandomIndex(length) {
+  if (!window.crypto || typeof window.crypto.getRandomValues !== "function") {
+    throw new Error("Secure password suggestions are not supported by this browser.");
+  }
+
+  const range = 0x100000000;
+  const limit = Math.floor(range / length) * length;
+  const value = new Uint32Array(1);
+  do {
+    window.crypto.getRandomValues(value);
+  } while (value[0] >= limit);
+  return value[0] % length;
+}
+
+function createSuggestedPassword() {
+  const uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const lowercase = "abcdefghijklmnopqrstuvwxyz";
+  const digits = "0123456789";
+  const alphabet = uppercase + lowercase + digits;
+  const password = [
+    uppercase[getSecureRandomIndex(uppercase.length)],
+    lowercase[getSecureRandomIndex(lowercase.length)],
+    digits[getSecureRandomIndex(digits.length)],
+  ];
+
+  while (password.length < 10) {
+    password.push(alphabet[getSecureRandomIndex(alphabet.length)]);
+  }
+
+  for (let index = password.length - 1; index > 0; index -= 1) {
+    const swapIndex = getSecureRandomIndex(index + 1);
+    [password[index], password[swapIndex]] = [password[swapIndex], password[index]];
+  }
+
+  return password.join("");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.querySelector("[data-auth-form]");
   const notice = document.querySelector("[data-form-notice]");
   const returnPath = getSafeReturnPath();
+
+  document.querySelectorAll("[data-password-field]").forEach((field) => {
+    const passwordInput = field.querySelector('input[name="password"]');
+    const suggestButton = field.querySelector("[data-suggest-password]");
+    const toggleButton = field.querySelector("[data-toggle-password]");
+    const status = field.querySelector("[data-password-suggestion-status]");
+    const passwordForm = field.closest("form");
+
+    suggestButton.addEventListener("click", () => {
+      status.classList.remove("error-notice");
+      try {
+        passwordInput.value = createSuggestedPassword();
+        passwordInput.type = "text";
+        toggleButton.textContent = "Hide password";
+        toggleButton.setAttribute("aria-pressed", "true");
+        status.textContent = "Suggested password shown. Copy or save it before continuing.";
+        passwordInput.focus();
+        passwordInput.select();
+      } catch (error) {
+        status.textContent = error.message;
+        status.classList.add("error-notice");
+      }
+    });
+
+    toggleButton.addEventListener("click", () => {
+      const isVisible = passwordInput.type === "text";
+      passwordInput.type = isVisible ? "password" : "text";
+      toggleButton.textContent = isVisible ? "Show password" : "Hide password";
+      toggleButton.setAttribute("aria-pressed", String(!isVisible));
+      passwordInput.focus();
+    });
+
+    passwordInput.addEventListener("input", () => {
+      status.textContent = "";
+      status.classList.remove("error-notice");
+    });
+
+    passwordForm.addEventListener("reset", () => {
+      passwordInput.type = "password";
+      toggleButton.textContent = "Show password";
+      toggleButton.setAttribute("aria-pressed", "false");
+      status.textContent = "";
+      status.classList.remove("error-notice");
+    });
+  });
 
   if (returnPath) {
     document.querySelectorAll("[data-preserve-next]").forEach((link) => {

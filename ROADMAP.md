@@ -113,11 +113,11 @@ Python `unittest` se important functions/API flows test karna; input validation,
 **Complete jab:** critical booking/auth flows test hon, SQL queries parameterized hon, aur mobile UI usable ho. Full unit suite, cross-role and ownership coverage, CSRF protection, parameterized search coverage, security headers, responsive templates, and safe error responses are implemented and verified.
 **Suggested commit:** `test: cover critical clinic booking flows`
 
-### Phase 13 — Deployment aur handoff
+### Phase 13 — Deployment aur handoff — Complete
 
 Production configuration, hosted deployment, database setup, safe admin account creation, README, screenshots/demo instructions aur resume-ready project summary.
 
-**Complete jab:** deployed project usable ho aur README se doosra developer app locally chala sake.  
+**Complete jab:** deployed project usable ho aur README se doosra developer app locally chala sake. A WSGI entry, Waitress production runner, production environment template, production preflight checker, safe admin-account CLI, setup/run/deployment documentation, and final handoff checks are implemented.
 **Suggested commit:** `docs: add deployment guide and project handoff`
 
 ## Har phase ka working rule

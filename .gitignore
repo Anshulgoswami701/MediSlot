@@ -9,6 +9,7 @@ venv/
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Test and tooling output
 .coverage
@@ -22,3 +23,5 @@ htmlcov/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+FINAL_IMPROVEMENT_ROADMAP.md
+ROADMAP.md

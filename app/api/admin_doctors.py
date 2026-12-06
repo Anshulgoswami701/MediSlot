@@ -11,6 +11,7 @@ from app.api.responses import api_error
 from app.api.requests import json_object
 from app.auth import roles_required
 from app.db import get_db_connection
+from app.password_policy import PASSWORD_REQUIREMENT, is_valid_password
 
 
 admin_doctors_bp = Blueprint("admin_doctors", __name__)
@@ -64,8 +65,8 @@ def _validate_doctor(data, partial=False):
 
     if not partial:
         password = data.get("password")
-        if not isinstance(password, str) or not 12 <= len(password) <= 128:
-            errors["password"] = "Password must be between 12 and 128 characters."
+        if not is_valid_password(password):
+            errors["password"] = PASSWORD_REQUIREMENT
         else:
             values["password"] = password
 

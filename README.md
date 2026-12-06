@@ -31,7 +31,7 @@ Open <http://127.0.0.1:5000/>. The `/api/v1/health` endpoint should return `{"st
 
 ## Authentication
 
-Patient registration is available at `/register`; sign-in is at `/login`. Passwords must be at least 12 characters. Doctor and admin accounts are provisioned separately. Successful sign-in opens the account's role-specific dashboard. Patients can manage bookings at `/dashboard/patient`; admins can manage doctor profiles and weekly availability at `/dashboard/admin/doctors`.
+Patient registration is available at `/register`; sign-in is at `/login`. New passwords must be 6-10 characters and include uppercase, lowercase, and a number; special characters are optional. Existing passwords remain valid for sign-in. Doctor and admin accounts are provisioned separately. Successful sign-in opens the account's role-specific dashboard. Patients can manage bookings at `/dashboard/patient`; admins can manage doctor profiles and weekly availability at `/dashboard/admin/doctors`.
 
 The API uses a signed Flask session cookie and requires a CSRF token for state-changing API requests. Session cookies are `HttpOnly` and `SameSite=Lax`; set `SESSION_COOKIE_SECURE=1` when deploying over HTTPS.
 
@@ -88,8 +88,11 @@ database/
   seed.sql
 scripts/
   setup_db.py
+  check_production.py
+  create_admin.py
 tests/
 run.py
+wsgi.py
 requirements.txt
 .env.example
 ROADMAP.md
@@ -105,3 +108,29 @@ python -m unittest discover
 ```
 
 The test suite covers authentication, role-protected dashboards/APIs, appointment ownership and lifecycle, booking conflicts, admin reports, email/PDF behavior, error handling, CSRF protection, and parameterized search inputs. Production responses include basic browser security headers; deploy only with a private secret and HTTPS.
+
+## Production deployment
+
+1. Copy `.env.production.example` to `.env` on the server and replace every secret/example value.
+2. Keep `FLASK_DEBUG=0`, set `SESSION_COOKIE_SECURE=1`, and use a private MySQL application account.
+3. Apply the database schema with `python -m scripts.setup_db --schema-only`.
+4. Create a production admin without seed accounts:
+
+```powershell
+python -m scripts.create_admin --generate-password
+```
+
+5. Run the preflight check:
+
+```powershell
+python -m scripts.check_production
+```
+
+6. Start locally or on a Windows host with Waitress:
+
+```powershell
+python -m pip install -r requirements.txt
+waitress-serve --host=0.0.0.0 --port=8000 wsgi:app
+```
+
+On a reverse-proxy host, terminate HTTPS at the proxy, set the forwarded base URL correctly, and keep MySQL/SMP credentials only in the host's secret environment. Do not deploy seeded demo accounts or `.env` files.

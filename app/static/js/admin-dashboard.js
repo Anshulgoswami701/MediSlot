@@ -16,6 +16,19 @@ document.addEventListener("DOMContentLoaded", () => {
     ].join("-");
   }
 
+  function appendTextElement(parent, tagName, className, text) {
+    const element = document.createElement(tagName);
+    if (className) element.className = className;
+    element.textContent = text;
+    parent.append(element);
+  }
+
+  function appendTableCell(row, text) {
+    const cell = document.createElement("td");
+    cell.textContent = text;
+    row.append(cell);
+  }
+
   async function loadReport() {
     try {
       const params = new URLSearchParams({
@@ -34,18 +47,27 @@ document.addEventListener("DOMContentLoaded", () => {
       labels.forEach(([key, label]) => {
         const card = document.createElement("article");
         card.className = "report-stat";
-        card.innerHTML = `<span>${label}</span><strong>${report.totals[key] || 0}</strong>`;
+        appendTextElement(card, "span", "", label);
+        appendTextElement(card, "strong", "", String(report.totals[key] || 0));
         summary.append(card);
       });
       doctorReport.replaceChildren();
       if (!report.by_doctor.length) {
         const row = document.createElement("tr");
-        row.innerHTML = '<td colspan="6">No appointment activity in this period.</td>';
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.textContent = "No appointment activity in this period.";
+        row.append(cell);
         doctorReport.append(row);
       } else {
         report.by_doctor.forEach((item) => {
           const row = document.createElement("tr");
-          row.innerHTML = `<td>${item.doctor_name}</td><td>${item.total}</td><td>${item.booked}</td><td>${item.completed}</td><td>${item.cancelled}</td><td>${item.no_show}</td>`;
+          appendTableCell(row, item.doctor_name);
+          appendTableCell(row, item.total);
+          appendTableCell(row, item.booked);
+          appendTableCell(row, item.completed);
+          appendTableCell(row, item.cancelled);
+          appendTableCell(row, item.no_show);
           doctorReport.append(row);
         });
       }

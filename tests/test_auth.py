@@ -36,7 +36,7 @@ class AuthenticationTests(unittest.TestCase):
                 json={
                     "full_name": "  Asha Patient ",
                     "email": " ASHA@example.com ",
-                    "password": "a-strong-password-123",
+                    "password": "Asha1234",
                     "role": "admin",
                 },
                 headers={"X-CSRF-Token": csrf_token},
@@ -51,8 +51,8 @@ class AuthenticationTests(unittest.TestCase):
         query, parameters = cursor.execute.call_args.args
         self.assertIn("'patient'", query)
         self.assertEqual(parameters[0:2], ("Asha Patient", "asha@example.com"))
-        self.assertTrue(check_password_hash(parameters[2], "a-strong-password-123"))
-        self.assertNotEqual(parameters[2], "a-strong-password-123")
+        self.assertTrue(check_password_hash(parameters[2], "Asha1234"))
+        self.assertNotEqual(parameters[2], "Asha1234")
         get_connection.return_value.commit.assert_called_once_with()
         get_connection.return_value.close.assert_called_once_with()
 
@@ -74,6 +74,63 @@ class AuthenticationTests(unittest.TestCase):
         self.assertIn("password", response.get_json()["error"]["fields"])
         get_connection.assert_not_called()
 
+    def test_registration_rejects_password_longer_than_ten_characters(self):
+        csrf_token = self._csrf_token()
+
+        with patch("app.api.auth.get_db_connection") as get_connection:
+            response = self.client.post(
+                "/api/v1/auth/register",
+                json={
+                    "full_name": "Asha Patient",
+                    "email": "asha@example.com",
+                    "password": "elevenchars",
+                },
+                headers={"X-CSRF-Token": csrf_token},
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("password", response.get_json()["error"]["fields"])
+        get_connection.assert_not_called()
+
+    def test_registration_accepts_passwords_at_both_length_limits(self):
+        csrf_token = self._csrf_token()
+
+        for password in ("Abc123", "Abcdef1234"):
+            with self.subTest(length=len(password)):
+                with patch("app.api.auth.get_db_connection") as get_connection:
+                    get_connection.return_value.cursor.return_value.lastrowid = 42
+                    response = self.client.post(
+                        "/api/v1/auth/register",
+                        json={
+                            "full_name": "Asha Patient",
+                            "email": "asha{}@example.com".format(len(password)),
+                            "password": password,
+                        },
+                        headers={"X-CSRF-Token": csrf_token},
+                    )
+
+                self.assertEqual(response.status_code, 201)
+
+    def test_registration_rejects_password_missing_a_required_character_type(self):
+        csrf_token = self._csrf_token()
+
+        for password in ("abcdef1", "ABCDEF1", "Abcdefg"):
+            with self.subTest(password=password):
+                with patch("app.api.auth.get_db_connection") as get_connection:
+                    response = self.client.post(
+                        "/api/v1/auth/register",
+                        json={
+                            "full_name": "Asha Patient",
+                            "email": "asha@example.com",
+                            "password": password,
+                        },
+                        headers={"X-CSRF-Token": csrf_token},
+                    )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("password", response.get_json()["error"]["fields"])
+                get_connection.assert_not_called()
+
     def test_mutating_auth_request_requires_csrf_token(self):
         with patch("app.api.auth.get_db_connection") as get_connection:
             response = self.client.post(
@@ -81,7 +138,7 @@ class AuthenticationTests(unittest.TestCase):
                 json={
                     "full_name": "Asha Patient",
                     "email": "asha@example.com",
-                    "password": "a-strong-password-123",
+                    "password": "Asha1234",
                 },
             )
 
@@ -98,7 +155,7 @@ class AuthenticationTests(unittest.TestCase):
                 json={
                     "full_name": "Asha Patient",
                     "email": "asha@example.com",
-                    "password": "a-strong-password-123",
+                    "password": "Asha1234",
                 },
                 headers={"X-CSRF-Token": csrf_token + "wrong"},
             )
@@ -107,9 +164,9 @@ class AuthenticationTests(unittest.TestCase):
         self.assertEqual(response.get_json()["error"]["code"], "csrf_failed")
         get_connection.assert_not_called()
 
-    def test_login_creates_session_and_returns_role_dashboard(self):
+    def test_login_accepts_existing_password_longer_than_ten_characters(self):
         csrf_token = self._csrf_token()
-        password = "a-strong-password-123"
+        password = "legacy-password-123"
         database_user = {
             "id": 8,
             "full_name": "Asha Patient",
@@ -143,7 +200,7 @@ class AuthenticationTests(unittest.TestCase):
             get_connection.return_value.cursor.return_value.fetchone.return_value = None
             response = self.client.post(
                 "/api/v1/auth/login",
-                json={"email": "missing@example.com", "password": "wrong-password"},
+                json={"email": "missing@example.com", "password": "wrongpw"},
                 headers={"X-CSRF-Token": csrf_token},
             )
 
@@ -152,6 +209,20 @@ class AuthenticationTests(unittest.TestCase):
             response.get_json()["error"]["message"],
             "Email or password is incorrect.",
         )
+
+    def test_login_rejects_password_longer_than_legacy_limit(self):
+        csrf_token = self._csrf_token()
+
+        with patch("app.api.auth.get_db_connection") as get_connection:
+            response = self.client.post(
+                "/api/v1/auth/login",
+                json={"email": "asha@example.com", "password": "a" * 129},
+                headers={"X-CSRF-Token": csrf_token},
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()["error"]["code"], "validation_error")
+        get_connection.assert_not_called()
 
     def test_each_role_can_open_only_its_own_dashboard(self):
         dashboard_roles = ("patient", "doctor", "admin")

@@ -20,7 +20,7 @@ MediSlot lets patients find doctors, see available appointment times, and manage
 - Admin accounts are provisioned privately; users cannot select an admin role during registration.
 - Doctor accounts are created by an admin.
 - Users can only access records allowed by their role and ownership.
-- Passwords must contain at least 12 characters and are stored as Werkzeug-generated password hashes, never as plaintext.
+- New passwords must contain 6-10 characters, including uppercase, lowercase, and a number (special characters are optional). Existing passwords remain valid for sign-in. Passwords are stored as Werkzeug-generated hashes, never as plaintext.
 - Authenticated requests use a signed Flask session cookie. Session cookies are `HttpOnly` and `SameSite=Lax`; use the `Secure` cookie flag when deployed over HTTPS.
 - Mutating API requests include the session's CSRF token in the `X-CSRF-Token` header.
 
@@ -249,3 +249,10 @@ The database phase will turn these entities into MySQL tables with primary keys,
 - Email reminders beyond booking confirmation, online payments, and external calendar integration.
 - Multi-clinic tenancy and multiple clinic timezones.
 - Public doctor self-registration.
+
+## 9. Deployment and handoff
+
+- Production uses `wsgi:app` or `waitress-serve --call wsgi:app`.
+- `FLASK_DEBUG=0`, HTTPS, a private 32-character secret, secure cookies, and private MySQL credentials are required.
+- Run `python -m scripts.check_production` before starting the production server.
+- Create production admins with `python -m scripts.create_admin --generate-password`; never use demo accounts in production.

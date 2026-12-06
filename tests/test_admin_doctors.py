@@ -17,7 +17,7 @@ class DoctorValidationTests(unittest.TestCase):
             {
                 "full_name": "  Dr. Asha  ",
                 "email": " ASHA@example.com ",
-                "password": "a-strong-password-123",
+                "password": "Doctor123",
                 "specialty_id": 2,
                 "consultation_fee": "500.00",
             }
@@ -29,9 +29,33 @@ class DoctorValidationTests(unittest.TestCase):
         self.assertEqual(values["consultation_fee"], Decimal("500.00"))
         self.assertEqual(values["appointment_duration_minutes"], 30)
 
+    def test_doctor_password_must_meet_length_and_character_requirements(self):
+        for password, is_valid in (
+            ("Abc12", False),
+            ("Abc123", True),
+            ("Abcdef1234", True),
+            ("Abcdef12345", False),
+            ("abcdef1", False),
+            ("ABCDEF1", False),
+            ("Abcdefg", False),
+        ):
+            with self.subTest(length=len(password)):
+                values, errors = _validate_doctor(
+                    {
+                        "full_name": "Dr. Asha",
+                        "email": "asha@example.com",
+                        "password": password,
+                        "specialty_id": 2,
+                    }
+                )
+
+                self.assertEqual("password" not in errors, is_valid)
+                if is_valid:
+                    self.assertEqual(values["password"], password)
+
     def test_profile_update_rejects_password_change_and_invalid_duration(self):
         values, errors = _validate_doctor(
-            {"password": "a-strong-password-123", "appointment_duration_minutes": 2},
+            {"password": "Doctor123", "appointment_duration_minutes": 2},
             partial=True,
         )
 

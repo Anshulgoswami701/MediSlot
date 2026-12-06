@@ -1,7 +1,9 @@
 import unittest
 from unittest.mock import patch
 
+from app.password_policy import is_valid_password
 from scripts.setup_db import setup_database
+from scripts.check_production import production_errors
 
 
 class DatabaseSetupTests(unittest.TestCase):
@@ -11,8 +13,9 @@ class DatabaseSetupTests(unittest.TestCase):
         connection = connect.return_value
         cursor = connection.cursor.return_value
 
-        setup_database()
+        demo_password = setup_database()
 
+        self.assertTrue(is_valid_password(demo_password))
         statements = [call.args[0] for call in cursor.execute.call_args_list]
         self.assertTrue(statements[0].startswith("CREATE DATABASE IF NOT EXISTS"))
         self.assertEqual(statements[1], "USE `medislot_test`")
@@ -46,3 +49,13 @@ class DatabaseSetupTests(unittest.TestCase):
                 setup_database()
 
         connect.assert_not_called()
+
+    def test_production_preflight_rejects_debug_placeholder_and_plain_http(self):
+        with patch("scripts.check_production.Config.DEBUG", True), \
+             patch("scripts.check_production.Config.SECRET_KEY", "replace-with-a-private-key-that-is-long-enough"), \
+             patch("scripts.check_production.Config.SESSION_COOKIE_SECURE", False):
+            errors = production_errors()
+
+        self.assertTrue(any("FLASK_DEBUG" in error for error in errors))
+        self.assertTrue(any("SECRET_KEY" in error for error in errors))
+        self.assertTrue(any("SESSION_COOKIE_SECURE" in error for error in errors))

@@ -55,8 +55,8 @@ body {
 .small-primary-link {
   padding: 0.65rem 0.9rem;
   border-radius: 0.45rem;
-  background: #0f766e;
-  color: #fff;
+  background: white;
+  color: #ffffff;
   font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
@@ -64,7 +64,7 @@ body {
 
 .small-primary-link:hover,
 .small-primary-link:focus-visible {
-  background: #115e59;
+  background: whitesmoke;
 }
 
 .brand {
@@ -164,6 +164,16 @@ h1 {
   font-size: 0.95rem;
   font-weight: 700;
   text-align: left;
+}
+
+.password-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.password-suggestion-status:empty {
+  display: none;
 }
 
 .input-control {

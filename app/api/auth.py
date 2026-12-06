@@ -8,13 +8,16 @@ from app.api.responses import api_error
 from app.auth import login_required
 from app.db import get_db_connection
 from app.api.requests import json_object
+from app.password_policy import (
+    LOGIN_PASSWORD_MAX_LENGTH,
+    PASSWORD_REQUIREMENT,
+    is_valid_password,
+)
 from app.security import get_csrf_token
 
 
 auth_bp = Blueprint("auth", __name__)
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-PASSWORD_MIN_LENGTH = 12
-PASSWORD_MAX_LENGTH = 128
 
 
 def _validate_registration(data):
@@ -35,11 +38,8 @@ def _validate_registration(data):
         if len(normalized_email) > 254 or not EMAIL_PATTERN.fullmatch(normalized_email):
             errors["email"] = "Enter a valid email address."
 
-    if not isinstance(password, str) or not PASSWORD_MIN_LENGTH <= len(password) <= PASSWORD_MAX_LENGTH:
-        errors["password"] = (
-            f"Password must be between {PASSWORD_MIN_LENGTH} and "
-            f"{PASSWORD_MAX_LENGTH} characters."
-        )
+    if not is_valid_password(password):
+        errors["password"] = PASSWORD_REQUIREMENT
 
     if phone is not None and (not isinstance(phone, str) or len(phone.strip()) > 32):
         errors["phone"] = "Phone must be 32 characters or fewer."
@@ -143,12 +143,13 @@ def login():
         not isinstance(email, str)
         or len(email) > 254
         or not isinstance(password, str)
-        or len(password) > PASSWORD_MAX_LENGTH
+        or len(password) > LOGIN_PASSWORD_MAX_LENGTH
     ):
         return api_error(
             400,
             "validation_error",
-            "Email must be valid and password must not exceed 128 characters.",
+            "Email must be valid and password must not exceed "
+            f"{LOGIN_PASSWORD_MAX_LENGTH} characters.",
         )
 
     normalized_email = email.strip().casefold()

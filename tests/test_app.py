@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from app import create_app
@@ -28,6 +29,20 @@ class AppRouteTests(unittest.TestCase):
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
         self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
+
+    def test_admin_dashboard_does_not_use_dynamic_inner_html(self):
+        script_path = (
+            Path(__file__).resolve().parents[1]
+            / "app"
+            / "static"
+            / "js"
+            / "admin-dashboard.js"
+        )
+        script = script_path.read_text(encoding="utf-8")
+
+        self.assertNotIn("innerHTML", script)
+        self.assertNotIn("insertAdjacentHTML", script)
+        self.assertIn("textContent", script)
 
     def test_public_doctor_profile_page_renders(self):
         response = self.client.get("/doctors/1")
