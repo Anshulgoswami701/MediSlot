@@ -338,6 +338,7 @@ server: {
 ## Phase 6 — Doctor dashboard
 
 **Objective:** Doctor-only workflows ko React mein lana.
+**Status:** Complete.
 
 **Tasks**
 
@@ -357,6 +358,8 @@ server: {
 - Doctor sirf apne appointments dekh aur update kar sake.
 - Invalid status transition/backend conflict handled ho.
 - Patient/doctor/admin role isolation tested ho.
+
+**Completion evidence:** The protected `/dashboard/doctor` React route now lists only the signed-in doctor's appointments using the existing ownership-scoped API. Date/status filters and pagination are URL-backed; patient contact/reason details and clinic-timezone appointment times are displayed. Doctors can mark booked appointments completed or no-show only after the appointment starts, with confirmation, CSRF protection, duplicate-submit blocking, and conflict refresh/error handling. Focused tests cover role restrictions, filters, pagination, date defaults, stale responses, status changes, conflicts, and loading/empty/error states. `npm run test` passes (12 files, 59 tests), `npm run build` passes, and `python -m unittest discover` passes (77 tests, 3 opt-in MySQL tests skipped). A browser smoke test with mocked API responses rendered the doctor dashboard and verified no horizontal overflow; no appointment mutations were made.
 
 **Suggested commit:** `feat(frontend): migrate doctor dashboard`
 

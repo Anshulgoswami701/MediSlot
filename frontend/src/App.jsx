@@ -4,6 +4,7 @@ import { NotFound } from "./app/NotFound";
 import { DashboardLayout } from "./components/DashboardLayout";
 import { PublicLayout } from "./components/PublicLayout";
 import { PatientAppointmentsPage } from "./features/appointments/PatientAppointmentsPage";
+import { DoctorAppointmentsPage } from "./features/doctor-dashboard/DoctorAppointmentsPage";
 import { DoctorProfilePage } from "./features/doctors/DoctorProfilePage";
 import { DoctorSearchPage } from "./features/doctors/DoctorSearchPage";
 import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage";
@@ -76,6 +77,16 @@ function App() {
           <ProtectedRoute roles={["patient"]}>
             <DashboardLayout title="My appointments">
               <PatientAppointmentsPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        )}
+      />
+      <Route
+        path="/dashboard/doctor"
+        element={(
+          <ProtectedRoute roles={["doctor"]}>
+            <DashboardLayout title="Doctor appointments">
+              <DoctorAppointmentsPage />
             </DashboardLayout>
           </ProtectedRoute>
         )}
