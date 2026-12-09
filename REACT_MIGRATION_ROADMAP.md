@@ -436,6 +436,7 @@ server: {
 ## Phase 9 — Integration testing and quality gates
 
 **Objective:** React aur Flask migration ko release-ready banana.
+**Status:** Complete.
 
 **Frontend tests**
 
@@ -476,6 +477,8 @@ npm run build
 - No role/ownership regression.
 - No console/runtime errors.
 - Booking double-submit aur stale slot cases safe hon.
+
+**Completion evidence:** `npm run test` passes (13 files, 69 tests), `npm run build` passes, and `python -m unittest discover` passes (77 tests, 3 opt-in MySQL tests skipped). Existing focused tests cover auth/role guards, doctor search and availability, patient booking/cancel/reschedule/receipt links, doctor status updates, admin workflows, reset-password, loading/error/empty states, stale responses, and duplicate-submit protection. The mocked browser matrix completed patient search → profile → booking → cancellation and PDF receipt response, doctor status update, admin availability → appointment cancellation, and forgot-password → reset-password; no real mutations were made and there were no frontend runtime exceptions. Expected 401 responses were returned for signed-out session checks. `git diff --check` is clean.
 
 **Suggested commit:** `test: verify react migration workflows`
 
