@@ -102,6 +102,7 @@ PROJECT_SPEC.md
 ```
 
 See [ROADMAP.md](ROADMAP.md) to work through the project one phase at a time. Phase 1 product requirements and API/UI blueprint are in [PROJECT_SPEC.md](PROJECT_SPEC.md).
+For the HTML/JavaScript frontend migration, follow [REACT_MIGRATION_ROADMAP.md](REACT_MIGRATION_ROADMAP.md).
 
 Run the test suite with:
 

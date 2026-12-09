@@ -1,0 +1,557 @@
+# MediSlot — Flask to React + Tailwind Migration Roadmap
+
+## Goal
+
+MediSlot ke Python, Flask, MySQL aur REST API backend ko preserve karte hue frontend ko vanilla HTML/JavaScript CSS se **React + Tailwind CSS** mein migrate karna hai.
+
+Migration ke baad desired architecture:
+
+- React SPA for public pages and patient/doctor/admin dashboards
+- Flask for REST APIs, authentication, authorization, booking rules, email aur PDF
+- MySQL for data
+- Tailwind CSS for UI styling
+- React Router for client-side navigation
+- Flask session cookie for authentication
+- CSRF token flow for state-changing API requests
+
+## Stack decision
+
+- **Frontend:** React 18/19, Vite, React Router, Tailwind CSS
+- **Backend:** Existing Flask app and existing `/api/v1/*` endpoints
+- **Data:** Existing MySQL schema aur SQL helpers
+- **State/API:** React Context for auth/session; page-level state; optionally React Query for server state
+- **Forms:** Native browser validation plus controlled React form components
+- **Icons:** Existing icon/style library se migrate; avoid unneeded new dependencies
+- **Testing:** Vitest + React Testing Library for components; existing Flask `unittest` suite for backend
+- **HTTP:** Same-origin API calls so Flask session cookies aur CSRF behavior unchanged
+
+## Important constraint
+
+React migration ke baad bhi sirf frontend replace hona chahiye. Database migration, Flask rewrite, Node backend, ya ORM introduction optional later phases ke bina required nahi hain.
+
+## Existing UI inventory
+
+React conversion ke liye existing screens:
+
+- Home / doctor search
+- Doctor profile + availability
+- Login
+- Register
+- Forgot password
+- Reset password
+- Patient appointments
+- Doctor dashboard
+- Admin dashboard
+- Admin appointments
+- Admin doctor management
+- Doctor availability management
+
+Existing REST areas:
+
+- Public doctor/specialty APIs
+- Auth, CSRF, password reset aur session APIs
+- Patient appointment APIs
+- Doctor appointment APIs
+- Admin doctor and availability APIs
+- Admin appointment/report APIs
+- Receipt download
+
+## Final folder target
+
+```text
+MediSlot/
+  app/
+    api/
+    templates/              # Migration end tak fallback only
+    static/
+      react/                 # Built React assets, if same-origin deployment
+  frontend/
+    src/
+      app/
+      components/
+        layout/
+        ui/
+        forms/
+      features/
+        auth/
+        doctors/
+        appointments/
+        doctor-dashboard/
+        admin/
+      lib/
+        api.js
+        auth.js
+        routes.js
+      pages/
+      styles/
+      test/
+    public/
+    package.json
+    vite.config.js
+  tests/
+  ROADMAP.md
+  REACT_MIGRATION_ROADMAP.md
+```
+
+---
+
+## Phase 0 — Baseline aur migration freeze
+
+**Objective:** Migration start se pehle current behavior aur API contracts lock karna.
+
+**Tasks**
+
+1. Clean worktree create aur migration branch banana: `git switch -c migration/react-tailwind`.
+2. Existing Flask unit suite run aur baseline save karna.
+3. `/api/v1/health` aur main pages manually smoke-test karna.
+4. Har API ka request/response, success/error shape aur auth requirement document karna.
+5. Existing JS flow ko route/page matrix mein map karna.
+6. Accessibility baseline capture karna:
+   - keyboard navigation
+   - labels
+   - notices
+   - focus behavior
+   - mobile layouts
+
+**Files to inspect**
+
+- `app/__init__.py`
+- `app/api/*.py`
+- `app/static/js/*.js`
+- `app/templates/*.html`
+- `tests/*.py`
+
+**Exit criteria**
+
+- Existing tests pass.
+- 12 frontend screens aur API dependencies ki inventory ready ho.
+- Existing auth/CSRF behavior documented ho.
+- Visual/audience baseline screenshots ready hon.
+
+**Suggested commit:** `chore: establish react migration baseline`
+
+---
+
+## Phase 1 — React and Tailwind foundation
+
+**Objective:** Isolated React build setup dena bina production UI ko todhe.
+
+**Tasks**
+
+1. Project root mein Vite React app banana:
+
+   ```powershell
+   npm create vite@latest frontend -- --template react
+   cd frontend
+   npm install
+   npm install react-router-dom
+   npm install -D tailwindcss @tailwindcss/vite vitest jsdom @testing-library/react @testing-library/jest-dom @testing-library/user-event
+   ```
+
+2. Vite ko Flask API ke liye same-origin proxy banana.
+3. Tailwind base setup aur global CSS add karna.
+4. React testing setup aur lint/build scripts add karna.
+5. `App`, `Router`, `Layout`, `NotFound`, loading aur error boundary components banana.
+6. Flask homepage ko initially unchanged rakhna.
+
+**Development proxy example**
+
+```js
+server: {
+  proxy: {
+    "/api": "http://127.0.0.1:5000",
+  },
+},
+```
+
+**Exit criteria**
+
+- `npm run dev` React shell run kare.
+- React `/api/v1/health` call successfully Flask se receive kare.
+- Production `npm run build` pass kare.
+- Vitest setup pass kare.
+
+**Suggested commit:** `chore(frontend): add vite react tailwind foundation`
+
+---
+
+## Phase 2 — API client, auth state aur shared UI
+
+**Objective:** Existing Flask session/CSRF contract ko React ke reusable abstractions mein lana.
+
+**Tasks**
+
+1. Central API client banana:
+   - JSON request handling
+   - mutation methods ke liye CSRF fetch
+   - consistent error normalization
+   - `credentials: "same-origin"`
+   - 401/403 handling hooks
+2. `/api/v1/auth/me` se current-user session initialize karna.
+3. Auth context/provider banana.
+4. Protected route wrapper banana patient/doctor/admin roles ke liye.
+5. Shared Tailwind components:
+   - `Button`
+   - `Input`
+   - `Select`
+   - `Card`
+   - `Alert`
+   - `PageHeader`
+   - `Spinner`
+   - `EmptyState`
+   - `Modal`
+   - `Pagination`
+6. Shared layout:
+   - public header
+   - role dashboard navigation
+   - mobile menu
+   - skip link
+   - footer
+7. Password visibility/suggestion behavior preserve karna.
+
+**Exit criteria**
+
+- Login session refresh par persist rahe.
+- Wrong role protected route par blocked ho.
+- Mutations existing CSRF header use karein.
+- Shared components unit-tested hon.
+
+**Suggested commit:** `feat(frontend): add api client auth state and shared ui`
+
+---
+
+## Phase 3 — Public doctor discovery
+
+**Objective:** Home/search aur doctor detail pages ko React mein migrate karna.
+
+**Tasks**
+
+1. `/` React route aur doctor search page banana.
+2. `/doctors/:doctorId` React route banana.
+3. Specialty loading aur search filters implement karna.
+4. Search query params ko URL mein preserve karna.
+5. Pagination aur stale-request protection implement karna.
+6. Profile aur date-specific availability render karna.
+7. Loading, no-result, API failure aur invalid doctor states banana.
+8. Date/time timezone display ko existing clinic timezone behavior ke saath align karna.
+
+**Existing APIs**
+
+- `GET /api/v1/specialties`
+- `GET /api/v1/doctors`
+- `GET /api/v1/doctors/<doctor_id>`
+- `GET /api/v1/doctors/<doctor_id>/availability`
+
+**Exit criteria**
+
+- Existing search/filter/pagination behavior match ho.
+- Existing screen ke mobile aur desktop layouts usable hon.
+- Search result stale responses overwrite na karein.
+
+**Suggested commit:** `feat(frontend): migrate doctor search and profiles`
+
+---
+
+## Phase 4 — Authentication and password recovery
+
+**Objective:** Auth screens ko React mein convert karna.
+
+**Tasks**
+
+1. `/login` page aur login form implement karna.
+2. `/register` page aur password policy UI implement karna.
+3. `next`/return URL ko open redirect se protect karna.
+4. `/forgot-password` aur `/reset-password/:token` implement karna.
+5. Login ke baad role-specific redirect preserve karna.
+6. Logout action aur session expiry behavior implement karna.
+7. Password reset ke generic success behavior ko maintain karna.
+
+**Existing APIs**
+
+- `GET /api/v1/auth/csrf`
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/logout`
+- `POST /api/v1/auth/password-reset`
+- `POST /api/v1/auth/password-reset/confirm`
+- `GET /api/v1/auth/me`
+
+**Exit criteria**
+
+- Registration, login, logout aur both password reset flows pass.
+- Invalid token aur reset-confirmation states correct hon.
+- CSRF aur session cookie regressions na hon.
+
+**Suggested commit:** `feat(frontend): migrate authentication flows`
+
+---
+
+## Phase 5 — Patient booking lifecycle
+
+**Objective:** Patient appointment selection aur management ko React mein migrate karna.
+
+**Tasks**
+
+1. Doctor profile se slot selection aur booking confirmation flow banana.
+2. `/dashboard/patient` appointments view banana.
+3. Upcoming/past appointment filters aur status presentation banana.
+4. Cancel flow mein confirmation dialog aur clear error states rakhna.
+5. Reschedule flow implement karna.
+6. Receipt PDF download preserve karna.
+7. Double-submit aur stale availability edge cases handle karna.
+
+**Existing APIs**
+
+- `POST /api/v1/appointments`
+- `GET /api/v1/appointments`
+- `GET /api/v1/appointments/<appointment_id>`
+- `PATCH /api/v1/appointments/<appointment_id>`
+- `POST /api/v1/appointments/<appointment_id>/cancel`
+- `GET /api/v1/appointments/<appointment_id>/receipt.pdf`
+
+**Exit criteria**
+
+- Create/cancel/reschedule flows pass automated aur browser tests.
+- PDF download authenticated aur ownership-scoped rahe.
+- Conflict/repeated submit response clear aur user-safe ho.
+
+**Suggested commit:** `feat(frontend): migrate patient booking lifecycle`
+
+---
+
+## Phase 6 — Doctor dashboard
+
+**Objective:** Doctor-only workflows ko React mein lana.
+
+**Tasks**
+
+1. `/dashboard/doctor` page implement karna.
+2. Date/status filters aur appointment detail views banana.
+3. Completed/no-show status actions implement karna.
+4. Patient details ko role-allowed scope mein render karna.
+5. Pagination aur loading/empty/error states banana.
+
+**Existing APIs**
+
+- `GET /api/v1/doctor/appointments`
+- `PATCH /api/v1/doctor/appointments/<appointment_id>/status`
+
+**Exit criteria**
+
+- Doctor sirf apne appointments dekh aur update kar sake.
+- Invalid status transition/backend conflict handled ho.
+- Patient/doctor/admin role isolation tested ho.
+
+**Suggested commit:** `feat(frontend): migrate doctor dashboard`
+
+---
+
+## Phase 7 — Admin dashboards, doctors aur availability
+
+**Objective:** Sabse complex admin workflows ko React mein migrate karna.
+
+**Tasks**
+
+1. `/dashboard/admin` reports page banana.
+2. `/dashboard/admin/appointments` list/filter/cancel page banana.
+3. `/dashboard/admin/doctors` doctor CRUD page banana.
+4. `/dashboard/admin/doctors/:id/availability` schedule management banana.
+5. Specialty forms aur active/deactivated doctor states banana.
+6. Working hours, breaks aur unavailable dates ko clear UI se manage karna.
+7. Destructive actions ke liye confirmation dialogs aur audit-safe messages rakhna.
+
+**Existing APIs**
+
+- `GET/PATCH/POST /api/v1/admin/doctors`
+- `GET/PUT /api/v1/admin/doctors/<doctor_id>/availability`
+- `GET /api/v1/admin/appointments`
+- `GET /api/v1/admin/reports/appointments`
+
+**Exit criteria**
+
+- Doctor create/edit/deactivate flows pass.
+- Availability validation aur conflict behavior preserved ho.
+- Admin appointment search/filter/cancel flows pass.
+- Non-admin access blocked rahe.
+
+**Suggested commit:** `feat(frontend): migrate admin management dashboards`
+
+---
+
+## Phase 8 — Tailwind cleanup aur design system
+
+**Objective:** Existing CSS behavior ko consistent, maintainable Tailwind system mein convert karna.
+
+**Tasks**
+
+1. Existing `style.css` classes ko Tailwind components mein split karna.
+2. Shared theme tokens define karna:
+   - colors
+   - typography
+   - spacing
+   - radius
+   - shadows
+   - focus rings
+3. Responsive breakpoints aur mobile navigation verify karna.
+4. Unused legacy CSS aur JS remove karna.
+5. Typography, cards, tables, forms aur notices ko consistent banana.
+6. Dark mode only tabhi add karna agar feature explicitly requested ho.
+
+**Exit criteria**
+
+- Production bundle mein required styles ho.
+- Mobile 320px se desktop tak major flows usable hon.
+- Legacy CSS/JS dead code remove ho.
+- New design existing project identity ko retain kare.
+
+**Suggested commit:** `refactor(frontend): establish react tailwind design system`
+
+---
+
+## Phase 9 — Integration testing and quality gates
+
+**Objective:** React aur Flask migration ko release-ready banana.
+
+**Frontend tests**
+
+- Auth/session role guards
+- Doctor search/pagination
+- Availability slot rendering
+- Booking/cancel/reschedule
+- Password reset
+- Admin doctor/availability forms
+- Loading/empty/error states
+- Mobile navigation
+
+**Backend regression**
+
+```powershell
+python -m unittest discover
+```
+
+**Frontend checks**
+
+```powershell
+cd frontend
+npm run test
+npm run build
+```
+
+**Browser smoke matrix**
+
+1. Patient: search → profile → slot → booking → cancellation
+2. Doctor: login → filter → status update
+3. Admin: login → doctor management → availability → appointment cancellation
+4. Forgot password → reset password
+5. Receipt PDF download
+
+**Exit criteria**
+
+- Critical suites pass.
+- No role/ownership regression.
+- No console/runtime errors.
+- Booking double-submit aur stale slot cases safe hon.
+
+**Suggested commit:** `test: verify react migration workflows`
+
+---
+
+## Phase 10 — Production integration
+
+**Objective:** React build ko Flask deployment ke saath integrate karna.
+
+**Recommended simple deployment**
+
+1. React `dist/` build Flask static location mein copy/export ho.
+2. Flask SPA index aur static asset routes serve kare.
+3. API routes static catch-all se pehle registered hon.
+4. React Router ke unknown public routes ke liye Flask SPA fallback add ho.
+5. CSP update kare jisse `script-src 'self'` aur local generated assets work karein.
+6. Same-origin cookies aur CSRF flow production mein preserve ho.
+
+**Alternative**
+
+React aur Flask ko different origins par serve karne se extra CORS, cookie `SameSite`, `Secure` aur CSRF decisions required honge. Initial migration ke liye same-origin recommended hai.
+
+**Production build commands**
+
+```powershell
+cd frontend
+npm run build
+# Copy/export dist into the Flask static deployment location
+cd ..
+python -m scripts.check_production
+python -m unittest discover
+```
+
+**Exit criteria**
+
+- Waitress se built SPA aur API dono serve hon.
+- Login/session/CSRF production config mein work kare.
+- Browser refresh React routes par 404 na de.
+- Static assets CSP/security headers ke saath load hon.
+
+**Suggested commit:** `feat(deploy): serve react production build from flask`
+
+---
+
+## Phase 11 — Legacy removal aur handoff
+
+**Objective:** Migration ke baad old frontend dependencies safely retire karna.
+
+**Tasks**
+
+1. Verify sab React routes old Flask HTML routes replace karte hain.
+2. Legacy Jinja templates archive/delete decision document karo.
+3. Legacy `app/static/js/*.js` remove only after browser/full test pass.
+4. Legacy `style.css` remove after Tailwind-only verification.
+5. README, run commands aur architecture diagram update karo.
+6. Screenshots/demo credentials instructions refresh karo.
+7. Backup aur rollback command verify karo.
+
+**Exit criteria**
+
+- No runtime dependency on Jinja pages or legacy JavaScript.
+- README me React + Flask run/deploy steps clear hon.
+- Rollback previous Flask bundle par possible ho.
+- Demo/resume summary updated ho.
+
+**Suggested commit:** `docs: finalize react migration handoff`
+
+---
+
+## Security checklist for every React phase
+
+- Mutations ke liye CSRF token required
+- Session cookies `HttpOnly`; React JavaScript token ko cookie se read na kare
+- `credentials: "same-origin"` aur SameSite policy preserve ho
+- React role UI security ka replacement nahi; Flask role checks still authoritative hon
+- API error messages sensitive/internal details reveal na karein
+- Every ID route ownership/backend par enforce ho
+- No `dangerouslySetInnerHTML` unless sanitized and explicitly necessary
+- PDF links authenticated ownership route use karein
+- Open redirect/`next` URL validation preserve ho
+- CSP aur security headers React assets ke saath remain functional hon
+
+## Testing ratio
+
+- 60% backend plus integration regressions
+- 25% React component/unit tests
+- 15% browser smoke/end-to-end tests
+
+## Recommended execution order
+
+1. Phase 0 — Baseline
+2. Phase 1 — React/Tailwind foundation
+3. Phase 2 — API/auth
+4. Phase 3 — Doctor discovery
+5. Phase 4 — Auth recovery
+6. Phase 5 — Patient
+7. Phase 6 — Doctor
+8. Phase 7 — Admin
+9. Phase 8 — UI cleanup
+10. Phase 9 — Tests
+11. Phase 10 — Production
+12. Phase 11 — Handoff
+
+Har phase ke baad ek focused commit aur test run required hai. Ek page complete hone ke baad hi next page/feature par jana.
