@@ -1,6 +1,9 @@
 import { Route, Routes } from "react-router-dom";
+import { ProtectedRoute } from "./app/ProtectedRoute";
 import { NotFound } from "./app/NotFound";
+import { DashboardLayout } from "./components/DashboardLayout";
 import { PublicLayout } from "./components/PublicLayout";
+import { PatientAppointmentsPage } from "./features/appointments/PatientAppointmentsPage";
 import { DoctorProfilePage } from "./features/doctors/DoctorProfilePage";
 import { DoctorSearchPage } from "./features/doctors/DoctorSearchPage";
 import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage";
@@ -65,6 +68,16 @@ function App() {
           <PublicLayout>
             <ResetPasswordPage />
           </PublicLayout>
+        )}
+      />
+      <Route
+        path="/dashboard/patient"
+        element={(
+          <ProtectedRoute roles={["patient"]}>
+            <DashboardLayout title="My appointments">
+              <PatientAppointmentsPage />
+            </DashboardLayout>
+          </ProtectedRoute>
         )}
       />
       <Route path="*" element={<RouteNotFound />} />

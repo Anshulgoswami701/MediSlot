@@ -302,6 +302,7 @@ server: {
 ## Phase 5 — Patient booking lifecycle
 
 **Objective:** Patient appointment selection aur management ko React mein migrate karna.
+**Status:** Complete.
 
 **Tasks**
 
@@ -327,6 +328,8 @@ server: {
 - Create/cancel/reschedule flows pass automated aur browser tests.
 - PDF download authenticated aur ownership-scoped rahe.
 - Conflict/repeated submit response clear aur user-safe ho.
+
+**Completion evidence:** Doctor profile booking now requires a patient session, preserves selected slots through safe sign-in/registration return URLs, confirms bookings with CSRF, prevents duplicate submissions, and refreshes availability after a slot conflict. The protected `/dashboard/patient` route supports upcoming/past filters, URL-backed pagination, clinic-timezone display, receipt downloads, cancellation confirmation, and rescheduling with stale-response protection. Focused tests cover booking success/conflict/double-submit, role restrictions, cancellation, rescheduling, pagination, empty/error states, and stale availability. `npm run test` passes (11 files, 49 tests), `npm run build` passes, and `python -m unittest discover` passes (77 tests, 3 opt-in MySQL tests skipped). A browser smoke test rendered the protected patient dashboard using mocked API responses; no real bookings or cancellations were made, and no horizontal overflow was detected.
 
 **Suggested commit:** `feat(frontend): migrate patient booking lifecycle`
 

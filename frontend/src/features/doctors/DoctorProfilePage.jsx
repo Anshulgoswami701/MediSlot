@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
+import { Modal } from "../../components/Modal";
 import { Alert, Button, Card, EmptyState, Input, PageHeader, Spinner } from "../../components/ui";
-import { requestJson } from "../../lib/api";
+import { ApiError, requestJson } from "../../lib/api";
 import { getLocalDateString, isValidIsoDate } from "../../lib/dates";
+import { authLink } from "../auth/returnUrl";
 
 function initialDate(search) {
   const requestedDate = new URLSearchParams(search).get("date");
@@ -21,10 +24,19 @@ function formatFee(fee) {
   }).format(Number(fee));
 }
 
+function formatAppointmentTime(value, timezone) {
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: timezone,
+  }).format(new Date(value));
+}
+
 export function DoctorProfilePage() {
   const { doctorId } = useParams();
   const location = useLocation();
   const [, setSearchParams] = useSearchParams();
+  const auth = useAuth();
   const doctorRequestSequence = useRef(0);
   const slotsRequestSequence = useRef(0);
   const [doctorState, setDoctorState] = useState({ status: "loading", doctor: null, error: null });
@@ -37,6 +49,10 @@ export function DoctorProfilePage() {
   });
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [refreshAvailability, setRefreshAvailability] = useState(0);
+  const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
+  const [bookingPending, setBookingPending] = useState(false);
+  const [bookingError, setBookingError] = useState("");
+  const [bookingConfirmation, setBookingConfirmation] = useState(null);
   const activeDate = initialDate(location.search);
 
   useEffect(() => {
@@ -160,10 +176,72 @@ export function DoctorProfilePage() {
 
   function selectSlot(slot) {
     setSelectedSlot(slot);
+    setBookingConfirmation(null);
+    setBookingError("");
     const params = new URLSearchParams(location.search);
     params.set("date", activeDate);
     params.set("start_at", slot.start_at);
     setSearchParams(params, { replace: true });
+  }
+
+  const closeBookingDialog = useCallback(() => {
+    if (!bookingPending) {
+      setBookingDialogOpen(false);
+    }
+  }, [bookingPending]);
+
+  async function confirmBooking() {
+    if (
+      !selectedSlot
+      || auth.status !== "authenticated"
+      || auth.user.role !== "patient"
+      || bookingPending
+    ) {
+      return;
+    }
+
+    setBookingPending(true);
+    setBookingError("");
+    try {
+      const result = await requestJson("/api/v1/appointments", {
+        method: "POST",
+        body: {
+          doctor_id: Number(doctorId),
+          start_at: selectedSlot.start_at,
+        },
+      });
+      if (!result?.appointment || typeof result.message !== "string") {
+        throw new Error("The booking response was invalid.");
+      }
+      setBookingConfirmation({
+        appointment: result.appointment,
+        message: result.message,
+        timezone: availability.timezone,
+      });
+      setSelectedSlot(null);
+      setBookingDialogOpen(false);
+      const params = new URLSearchParams(location.search);
+      params.set("date", activeDate);
+      params.delete("start_at");
+      setSearchParams(params, { replace: true });
+      setRefreshAvailability((version) => version + 1);
+    } catch (error) {
+      setBookingError(error.message || "The appointment could not be booked.");
+      if (error instanceof ApiError && error.status === 409) {
+        setRefreshAvailability((version) => version + 1);
+      }
+    } finally {
+      setBookingPending(false);
+    }
+  }
+
+  function selectedSlotReturnPath() {
+    const params = new URLSearchParams(location.search);
+    params.set("date", activeDate);
+    if (selectedSlot) {
+      params.set("start_at", selectedSlot.start_at);
+    }
+    return `${location.pathname}?${params.toString()}`;
   }
 
   const doctor = doctorState.doctor;
@@ -259,13 +337,97 @@ export function DoctorProfilePage() {
               </div>
             )}
             {selectedSlot && (
-              <Alert variant="success" title="Selected time">
-                {activeDate} · {selectedSlot.start_time} ({availability.timezone}). Booking will be added in a later migration phase.
-              </Alert>
+              <div className="grid gap-3">
+                <Alert title="Selected time">
+                  {activeDate} · {selectedSlot.start_time} ({availability.timezone}).
+                  This time is not reserved until you confirm the booking.
+                </Alert>
+                {auth.status === "loading" && <Spinner label="Checking your account..." />}
+                {auth.status === "error" && (
+                  <Alert variant="error" title="Could not verify your account.">
+                    {auth.error?.message || "Refresh the page and try again."}
+                  </Alert>
+                )}
+                {auth.status === "unauthenticated" && (
+                  <div className="flex flex-wrap gap-3">
+                    <Link
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800"
+                      to={authLink("/login", selectedSlotReturnPath())}
+                    >
+                      Sign in to book
+                    </Link>
+                    <Link
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50"
+                      to={authLink("/register", selectedSlotReturnPath())}
+                    >
+                      Create patient account
+                    </Link>
+                  </div>
+                )}
+                {auth.status === "authenticated" && auth.user.role !== "patient" && (
+                  <Alert>Sign in with a patient account to book this time.</Alert>
+                )}
+                {auth.status === "authenticated" && auth.user.role === "patient" && (
+                  <Button onClick={() => {
+                    setBookingError("");
+                    setBookingDialogOpen(true);
+                  }}>
+                    Book this appointment
+                  </Button>
+                )}
+              </div>
+            )}
+            {bookingConfirmation && (
+              <div className="grid gap-3">
+                <Alert variant="success" title="Appointment confirmed">
+                  {bookingConfirmation.message} Appointment #{bookingConfirmation.appointment.id} is scheduled for{" "}
+                  {formatAppointmentTime(
+                    bookingConfirmation.appointment.start_at,
+                    bookingConfirmation.timezone,
+                  )}.
+                </Alert>
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800"
+                    to="/dashboard/patient"
+                  >
+                    View my appointments
+                  </Link>
+                  <a
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50"
+                    href={`/api/v1/appointments/${bookingConfirmation.appointment.id}/receipt.pdf`}
+                  >
+                    Download PDF receipt
+                  </a>
+                </div>
+              </div>
             )}
           </section>
         </>
       )}
+      <Modal
+        actions={(
+          <>
+            <Button disabled={bookingPending} onClick={closeBookingDialog} variant="secondary">
+              Choose another time
+            </Button>
+            <Button disabled={bookingPending} onClick={confirmBooking}>
+              {bookingPending ? "Booking..." : "Confirm booking"}
+            </Button>
+          </>
+        )}
+        onClose={closeBookingDialog}
+        open={bookingDialogOpen}
+        title="Confirm appointment booking"
+      >
+        <p>
+          Book an appointment with {doctor?.full_name} on{" "}
+          {selectedSlot && formatAppointmentTime(selectedSlot.start_at, availability.timezone)}?
+        </p>
+        {bookingError && (
+          <Alert className="mt-4" variant="error">{bookingError}</Alert>
+        )}
+      </Modal>
     </div>
   );
 }

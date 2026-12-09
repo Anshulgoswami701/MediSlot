@@ -53,4 +53,57 @@ describe("App routes", () => {
     expect(await screen.findByRole("heading", { name: "Dr. Asha Example" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View profile and times" })).toHaveAttribute("href", "/doctors/17");
   });
+
+  it("renders the patient appointments dashboard for a patient session", async () => {
+    const fetchMock = vi.fn((url) => {
+      if (url === "/api/v1/auth/me") {
+        return Promise.resolve(jsonResponse({
+          user: { id: 8, full_name: "Patient Example", email: "patient@example.test", role: "patient" },
+        }));
+      }
+      if (url === "/api/v1/appointments?period=upcoming&page=1") {
+        return Promise.resolve(jsonResponse({
+          appointments: [],
+          period: "upcoming",
+          timezone: "Asia/Kolkata",
+          pagination: { page: 1, pages: 0, total: 0, per_page: 20, has_next: false },
+        }));
+      }
+      throw new Error(`Unexpected API request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <MemoryRouter initialEntries={["/dashboard/patient"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "My appointments", level: 1 })).toBeInTheDocument();
+    expect(await screen.findByText("You have no upcoming appointments.")).toBeInTheDocument();
+    expect(screen.getByText("Patient Example · patient")).toBeInTheDocument();
+  });
+
+  it("blocks non-patient roles without requesting patient appointments", async () => {
+    const fetchMock = vi.fn((url) => {
+      if (url === "/api/v1/auth/me") {
+        return Promise.resolve(jsonResponse({
+          user: { id: 4, full_name: "Doctor Example", email: "doctor@example.test", role: "doctor" },
+        }));
+      }
+      throw new Error(`Unexpected API request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <MemoryRouter initialEntries={["/dashboard/patient"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your account does not have permission");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
