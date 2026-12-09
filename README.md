@@ -94,10 +94,7 @@ app/
   db.py
   __init__.py
   static/
-    css/
-    js/
     react/
-  templates/
 frontend/
   src/
 database/

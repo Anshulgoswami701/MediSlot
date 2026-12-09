@@ -1,6 +1,6 @@
 from functools import wraps
 
-from flask import g, redirect, render_template, request, session, url_for
+from flask import g, make_response, redirect, request, session, url_for
 
 from app.api.responses import api_error
 from app.db import get_db_connection
@@ -47,7 +47,12 @@ def _unauthorized_response():
 def _forbidden_response():
     if request.path.startswith("/api/"):
         return api_error(403, "forbidden", "You do not have permission to access this resource.")
-    return render_template("403.html"), 403
+    response = make_response(
+        "This page isn't available to your account.",
+        403,
+    )
+    response.mimetype = "text/plain"
+    return response
 
 
 def login_required(view):

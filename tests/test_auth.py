@@ -438,6 +438,11 @@ class AuthenticationTests(unittest.TestCase):
                         if other_role != role:
                             denied = client.get("/dashboard/{}".format(other_role))
                             self.assertEqual(denied.status_code, 403)
+                            self.assertEqual(denied.mimetype, "text/plain")
+                            self.assertEqual(
+                                denied.get_data(as_text=True),
+                                "This page isn't available to your account.",
+                            )
 
     def test_logout_clears_session(self):
         with self.client.session_transaction() as session:

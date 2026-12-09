@@ -4,7 +4,6 @@ from flask import (
     g,
     make_response,
     redirect,
-    render_template,
     request,
     send_from_directory,
     url_for,
@@ -152,7 +151,12 @@ def create_app(test_config=None):
         current_app.logger.exception("Unhandled application error")
         if request.path.startswith("/api/"):
             return api_error(500, "internal_server_error", "An unexpected error occurred.")
-        return render_template("500.html"), 500
+        response = make_response(
+            "Something went wrong. Please try again later.",
+            500,
+        )
+        response.mimetype = "text/plain"
+        return response
 
     return app
 

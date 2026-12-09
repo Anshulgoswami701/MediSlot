@@ -2,6 +2,8 @@
 
 Captured on 2026-12-09 from branch `migration/react-tailwind`, before migrating existing screens.
 
+This is a historical record of the pre-migration implementation. The legacy templates, vanilla JavaScript, and stylesheet listed below were removed after React production integration in Phase 11; the API contract and workflow observations remain useful as baseline documentation.
+
 ## Verification
 
 - `python -m unittest discover` — 76 tests passed; 3 opt-in live MySQL tests skipped.
@@ -32,7 +34,7 @@ The migration branch is active. The worktree also contains already-staged Phase 
 | Admin doctor manager `/dashboard/admin/doctors` | `admin_doctors.html` | `admin-doctors.js`, `auth.js` | admin specialties and doctor CRUD |
 | Doctor availability editor `/dashboard/admin/doctors/:doctorId/availability` | `doctor_availability.html` | `doctor-availability.js`, `auth.js` | doctor availability read/replace |
 
-Error templates (`403.html`, `500.html`) are backend-rendered error responses, not separate product screens.
+At capture time, `403.html` and `500.html` were backend-rendered error responses, not separate product screens. Phase 11 replaced these Jinja responses with generic plain-text errors.
 
 ## API contract map
 
