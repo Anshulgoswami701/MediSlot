@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from app.password_policy import is_valid_password
@@ -7,6 +8,13 @@ from scripts.check_production import production_errors
 
 
 class DatabaseSetupTests(unittest.TestCase):
+    def test_production_preflight_rejects_missing_react_build(self):
+        missing_build = Path(__file__).resolve().parent / "missing-react-build"
+        with patch("scripts.check_production.Config.REACT_BUILD_DIR", missing_build):
+            errors = production_errors()
+
+        self.assertTrue(any("React production build is missing" in error for error in errors))
+
     @patch("database.setup_db.Config.MYSQL_DATABASE", "medislot_test")
     @patch("database.setup_db.mysql.connector.connect")
     def test_setup_executes_schema_then_seed_and_closes_connection(self, connect):

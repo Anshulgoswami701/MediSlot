@@ -487,15 +487,17 @@ npm run build
 ## Phase 10 — Production integration
 
 **Objective:** React build ko Flask deployment ke saath integrate karna.
+**Status:** Complete.
 
 **Recommended simple deployment**
 
-1. React `dist/` build Flask static location mein copy/export ho.
-2. Flask SPA index aur static asset routes serve kare.
-3. API routes static catch-all se pehle registered hon.
+1. React production build `app/static/react` mein emit ho, `/static/react/` base path ke saath.
+2. Flask SPA index aur static asset routes same origin se serve kare.
+3. API routes static catch-all se pehle registered rahen; unknown API/static requests SPA shell na paayen.
 4. React Router ke unknown public routes ke liye Flask SPA fallback add ho.
-5. CSP update kare jisse `script-src 'self'` aur local generated assets work karein.
-6. Same-origin cookies aur CSRF flow production mein preserve ho.
+5. Existing CSP `script-src 'self'` aur local generated assets ke saath work kare.
+6. Same-origin cookies, role checks, reset-token no-cache headers, and CSRF flow production mein preserve hon.
+7. Production preflight built index/assets verify kare; HTTP smoke test deep-route refresh and JS/CSS delivery verify kare.
 
 **Alternative**
 
@@ -505,19 +507,22 @@ React aur Flask ko different origins par serve karne se extra CORS, cookie `Same
 
 ```powershell
 cd frontend
+npm ci
 npm run build
-# Copy/export dist into the Flask static deployment location
 cd ..
 python -m scripts.check_production
 python -m unittest discover
 ```
 
+Vite writes the generated bundle directly to `app/static/react`; include these generated files in the deployment revision so Python-only hosts do not need Node.js at runtime. Run `python -m scripts.check_http_smoke --base-url http://127.0.0.1:8000` against a running Waitress instance to verify the homepage, direct client-route refresh, built assets, and API health.
 **Exit criteria**
 
 - Waitress se built SPA aur API dono serve hon.
 - Login/session/CSRF production config mein work kare.
 - Browser refresh React routes par 404 na de.
 - Static assets CSP/security headers ke saath load hon.
+
+**Completion evidence:** Vite builds hashed JavaScript/CSS assets directly into `app/static/react` with `/static/react/` URLs. Flask serves the React shell for migrated routes and public client routes while preserving server-side dashboard role checks, API-first routing, JSON API 404s, static-asset 404s, the existing CSP/security headers, and no-store reset-token responses. Production preflight verifies the index and referenced bundles; the HTTP smoke script verifies direct-route refresh, JS/CSS delivery, API health/errors, and same-origin CSRF/session-cookie behavior. `npm run build` passes, `npm run test` passes (13 files, 69 tests), `python -m unittest discover` passes (79 tests, 3 opt-in MySQL tests skipped), production preflight passes with valid temporary test configuration, and the Waitress HTTP smoke checks pass.
 
 **Suggested commit:** `feat(deploy): serve react production build from flask`
 

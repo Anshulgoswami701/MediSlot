@@ -1,10 +1,11 @@
 # MediSlot — Clinic / Lab Appointment System
 
-MediSlot is a mobile-first clinic and lab appointment booking project built with HTML, CSS, JavaScript, Tailwind CSS, Python/Flask REST APIs, and MySQL.
+MediSlot is a mobile-first clinic and lab appointment booking project built with React, Tailwind CSS, Python/Flask REST APIs, and MySQL. Flask serves the production React application and API from the same origin, preserving session-cookie and CSRF behavior.
 
 ## Requirements
 
 - Python 3.10 or newer
+- Node.js 22.12 or newer and npm (to rebuild the frontend)
 - MySQL Server 8.0.16 or newer (for enforced `CHECK` constraints)
 - Git
 
@@ -20,6 +21,17 @@ Copy-Item .env.example .env
 ```
 
 Edit `.env` with a private random `SECRET_KEY` (at least 32 characters) and the credentials for your local MySQL installation. Generate a key with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Never commit `.env`. Keep `SESSION_COOKIE_SECURE=0` for local HTTP; enable it in production when serving over HTTPS.
+
+Build the React application into `app/static/react`:
+
+```powershell
+Push-Location frontend
+npm ci
+npm run build
+Pop-Location
+```
+
+The generated files are part of the deployable Flask application. Rebuild and include the updated `app/static/react` files whenever frontend source changes; production servers do not need Node.js when those files are present.
 
 Start the Flask app:
 
@@ -84,7 +96,10 @@ app/
   static/
     css/
     js/
+    react/
   templates/
+frontend/
+  src/
 database/
   setup_db.py
   schema.sql
@@ -102,12 +117,16 @@ PROJECT_SPEC.md
 ```
 
 See [ROADMAP.md](ROADMAP.md) to work through the project one phase at a time. Phase 1 product requirements and API/UI blueprint are in [PROJECT_SPEC.md](PROJECT_SPEC.md).
-For the HTML/JavaScript frontend migration, follow [REACT_MIGRATION_ROADMAP.md](REACT_MIGRATION_ROADMAP.md).
+For the React/Tailwind frontend migration, follow [REACT_MIGRATION_ROADMAP.md](REACT_MIGRATION_ROADMAP.md).
 The pre-migration API and UI behavior baseline is documented in [REACT_MIGRATION_BASELINE.md](REACT_MIGRATION_BASELINE.md).
 
-Run the test suite with:
+Run the frontend checks and backend suite with:
 
 ```powershell
+Push-Location frontend
+npm run test
+npm run build
+Pop-Location
 python -m unittest discover
 ```
 
@@ -132,19 +151,30 @@ python -m scripts.check_http_smoke --base-url http://127.0.0.1:8000
 1. Copy `.env.production.example` to `.env` on the server and replace every secret/example value, including `PUBLIC_BASE_URL`, `SMTP_HOST`, and `SMTP_FROM`. Enable SMTP email with `EMAIL_ENABLED=1` and configure the provider credentials.
 2. Keep `FLASK_DEBUG=0`, set `SESSION_COOKIE_SECURE=1`, and use a private MySQL application account.
 3. Apply the database schema with `python -m database.setup_db --schema-only`.
-4. Create a production admin without seed accounts:
+4. Before deploying frontend source changes, build the React bundle and include the generated files in `app/static/react`:
+
+```powershell
+Push-Location frontend
+npm ci
+npm run build
+Pop-Location
+```
+
+The Flask production preflight verifies that the React index and its JavaScript/CSS bundles are present. A deployment that already contains these generated files does not need Node.js at runtime.
+
+5. Create a production admin without seed accounts:
 
 ```powershell
 python -m scripts.create_admin --generate-password
 ```
 
-5. Run the preflight check:
+6. Run the preflight check:
 
 ```powershell
 python -m scripts.check_production
 ```
 
-6. Create a database backup before schema or application changes:
+7. Create a database backup before schema or application changes:
 
 ```powershell
 mysqldump --host=127.0.0.1 --port=3306 --user=medislot_app --routines --single-transaction medislot > medislot-backup.sql
@@ -152,11 +182,17 @@ mysqldump --host=127.0.0.1 --port=3306 --user=medislot_app --routines --single-t
 
 Store the backup outside the repository. Before restoring, stop the application and stop acceptance of new bookings.
 
-7. Start locally or on a Windows host with Waitress:
+8. Start locally or on a Windows host with Waitress:
 
 ```powershell
 python -m pip install -r requirements.txt
 waitress-serve --host=0.0.0.0 --port=8000 wsgi:app
+```
+
+After starting the server, verify the React app, a direct route refresh, built assets, and the API:
+
+```powershell
+python -m scripts.check_http_smoke --base-url http://127.0.0.1:8000
 ```
 
 Rollback procedure:

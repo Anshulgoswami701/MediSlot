@@ -428,10 +428,12 @@ class AuthenticationTests(unittest.TestCase):
 
                 with patch("app.auth.get_db_connection") as get_connection:
                     get_connection.return_value.cursor.return_value.fetchone.return_value = user
-                    allowed = client.get("/dashboard/{}".format(role))
+                    allowed = client.get(
+                        "/dashboard/{}".format(role),
+                        buffered=True,
+                    )
                     self.assertEqual(allowed.status_code, 200)
-                    if role == "patient":
-                        self.assertIn(b"data-patient-appointments", allowed.data)
+                    self.assertIn(b'<div id="root"></div>', allowed.data)
                     for other_role in dashboard_roles:
                         if other_role != role:
                             denied = client.get("/dashboard/{}".format(other_role))
