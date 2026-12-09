@@ -1,51 +1,108 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Route, Routes } from "react-router-dom";
+import { useAuth } from "./auth/AuthContext";
+import { NotFound } from "./app/NotFound";
+import { Alert, Button, Card, PageHeader, Spinner } from "./components/ui";
+import { PublicLayout } from "./components/PublicLayout";
+import { requestJson } from "./lib/api";
 
-function App() {
-  const [health, setHealth] = useState(null);
-  const [error, setError] = useState("");
+function HomePage() {
+  const auth = useAuth();
+  const [health, setHealth] = useState({ status: "loading", error: null, value: null });
+
+  const loadHealth = useCallback(async (signal) => {
+    setHealth({ status: "loading", error: null, value: null });
+    try {
+      const value = await requestJson("/api/v1/health", { signal });
+      setHealth({ status: "ready", error: null, value });
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        setHealth({ status: "error", error, value: null });
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-
-    fetch("/api/v1/health", {
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`Health check failed (${response.status})`);
-        }
-        return response.json();
-      })
-      .then(setHealth)
-      .catch((requestError) => {
-        if (requestError.name !== "AbortError") {
-          setError(requestError.message);
-        }
-      });
-
+    loadHealth(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [loadHealth]);
 
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-16 text-slate-900">
-      <section className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold tracking-wide text-teal-700">MEDISLOT</p>
-        <h1 className="mt-3 text-4xl font-bold">React migration foundation</h1>
-        <p className="mt-4 text-slate-600">
-          Vite, React, React Router dependencies, and Tailwind CSS are configured.
-        </p>
-        <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4" aria-live="polite">
-          {error ? (
-            <p className="font-medium text-red-700">{error}</p>
-          ) : health ? (
-            <p className="font-medium text-teal-700">Flask API: {health.status}</p>
-          ) : (
-            <p className="text-slate-500">Checking Flask API...</p>
-          )}
-        </div>
-      </section>
-    </main>
+    <div className="grid gap-8">
+      <PageHeader
+        eyebrow="MIGRATION WORKSPACE"
+        title="React foundation is ready"
+        description="Flask remains the API and session backend. This development shell verifies that same-origin API requests are working before migrating screens."
+      />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <h2 className="text-lg font-semibold">Flask API</h2>
+          <div className="mt-4" aria-live="polite">
+            {health.status === "loading" && <Spinner label="Checking the Flask API..." />}
+            {health.status === "ready" && (
+              <Alert variant="success">API status: {health.value.status}</Alert>
+            )}
+            {health.status === "error" && (
+              <Alert className="mt-2" variant="error">{health.error.message}</Alert>
+            )}
+          </div>
+          <Button
+            className="mt-4"
+            disabled={health.status === "loading"}
+            onClick={() => loadHealth()}
+            variant="secondary"
+          >
+            Retry API check
+          </Button>
+        </Card>
+        <Card>
+          <h2 className="text-lg font-semibold">Session</h2>
+          <div className="mt-4" aria-live="polite">
+            {auth.status === "loading" && <Spinner label="Checking your session..." />}
+            {auth.status === "authenticated" && (
+              <Alert variant="success">Signed in as {auth.user.full_name} ({auth.user.role}).</Alert>
+            )}
+            {auth.status === "unauthenticated" && <Alert>You are not signed in.</Alert>}
+            {auth.status === "error" && (
+              <Alert variant="error">{auth.error.message || "Could not verify your session."}</Alert>
+            )}
+          </div>
+          <Button
+            className="mt-4"
+            disabled={auth.status === "loading"}
+            onClick={auth.refreshAuth}
+            variant="secondary"
+          >
+            Refresh session
+          </Button>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function RouteNotFound() {
+  return (
+    <PublicLayout>
+      <NotFound />
+    </PublicLayout>
+  );
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route
+        path="/"
+        element={(
+          <PublicLayout>
+            <HomePage />
+          </PublicLayout>
+        )}
+      />
+      <Route path="*" element={<RouteNotFound />} />
+    </Routes>
   );
 }
 

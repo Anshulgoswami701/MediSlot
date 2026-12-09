@@ -1,0 +1,65 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { Alert, Button } from "./ui";
+
+export function PublicLayout({ children }) {
+  const { status, user, logout } = useAuth();
+  const [logoutError, setLogoutError] = useState("");
+
+  async function handleLogout() {
+    setLogoutError("");
+    try {
+      await logout();
+    } catch (error) {
+      setLogoutError(error.message);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      <a
+        className="absolute left-4 top-[-4rem] z-50 rounded bg-slate-900 px-4 py-3 font-semibold text-white focus:top-4"
+        href="#main-content"
+      >
+        Skip to main content
+      </a>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-8 lg:px-16">
+        <Link className="text-2xl font-extrabold tracking-tight text-slate-900" to="/" aria-label="MediSlot home">
+          Medi<span className="text-teal-700">Slot</span>
+        </Link>
+        <span className="hidden text-sm text-slate-600 md:block">Clinic appointments, made simpler</span>
+        <nav className="flex items-center gap-3" aria-label="Account">
+          {status === "authenticated" ? (
+            <>
+              <span className="hidden text-sm text-slate-700 sm:inline">{user.full_name}</span>
+              <Link className="font-semibold text-teal-800 hover:underline" to="/dashboard">Dashboard</Link>
+              <Button variant="secondary" onClick={handleLogout}>Sign out</Button>
+            </>
+          ) : (
+            <>
+              <Link className="font-semibold text-teal-800 hover:underline" to="/login">Sign in</Link>
+              <Link
+                className="rounded-lg bg-teal-700 px-3 py-2 font-semibold text-white hover:bg-teal-800"
+                to="/register"
+              >
+                Create account
+              </Link>
+            </>
+          )}
+        </nav>
+      </header>
+      {logoutError && (
+        <div className="mx-auto mt-4 w-full max-w-6xl px-5 sm:px-8">
+          <Alert variant="error">{logoutError}</Alert>
+        </div>
+      )}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-12" id="main-content">
+        {children}
+      </main>
+      <footer className="px-5 py-6 text-center text-sm text-slate-600">
+        MediSlot Clinic Appointment System
+      </footer>
+    </div>
+  );
+}

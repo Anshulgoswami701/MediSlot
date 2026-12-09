@@ -181,6 +181,7 @@ server: {
 ## Phase 2 — API client, auth state aur shared UI
 
 **Objective:** Existing Flask session/CSRF contract ko React ke reusable abstractions mein lana.
+**Status:** Complete.
 
 **Tasks**
 
@@ -218,6 +219,8 @@ server: {
 - Wrong role protected route par blocked ho.
 - Mutations existing CSRF header use karein.
 - Shared components unit-tested hon.
+
+**Completion evidence:** Same-origin API client normalizes Flask errors, serializes JSON, and fetches CSRF tokens before mutations. Auth/session state, role guards, public/dashboard layouts, accessible shared controls, modal, pagination, password visibility/suggestion, and a render error boundary are implemented. `npm run test` passes (6 files, 17 tests); `npm run build` passes. Browser smoke check confirmed React loads, `/api/v1/health` returns `ok` through Vite, unauthenticated `/auth/me` is handled as signed out, and `/auth/csrf` returns a token plus the Flask session cookie.
 
 **Suggested commit:** `feat(frontend): add api client auth state and shared ui`
 
