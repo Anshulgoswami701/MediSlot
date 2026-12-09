@@ -1,4 +1,13 @@
-from flask import Flask, current_app, g, make_response, redirect, render_template, request, url_for
+from flask import (
+    Flask,
+    current_app,
+    g,
+    make_response,
+    redirect,
+    request,
+    send_from_directory,
+    url_for,
+)
 from werkzeug.exceptions import HTTPException
 
 from app.api import api_bp
@@ -9,7 +18,6 @@ from app.api.doctors import doctors_bp
 from app.api.responses import api_error
 from app.auth import login_required, roles_required
 from app.config import Config
-from app.password_reset import read_reset_token
 from app.security import protect_api_mutations
 
 
@@ -52,42 +60,39 @@ def create_app(test_config=None):
         )
         return response
 
+    def react_app_response():
+        response = make_response(
+            send_from_directory(app.config["REACT_BUILD_DIR"], "index.html")
+        )
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
     @app.get("/")
     def index():
-        return render_template("index.html")
+        return react_app_response()
 
     @app.get("/doctors/<int:doctor_id>")
     def doctor_profile_page(doctor_id):
-        return render_template(
-            "doctor_profile.html",
-            doctor_id=doctor_id,
-            clinic_timezone=app.config["CLINIC_TIMEZONE"],
-        )
+        return react_app_response()
 
     @app.get("/login")
     def login_page():
-        return render_template("login.html", registered=request.args.get("registered") == "1")
+        return react_app_response()
 
     @app.get("/forgot-password")
     def forgot_password_page():
-        return render_template("forgot_password.html")
+        return react_app_response()
 
     @app.get("/reset-password/<token>")
     def reset_password_page(token):
-        response = make_response(
-            render_template(
-                "reset_password.html",
-                token=token,
-                token_valid=bool(read_reset_token(token)),
-            )
-        )
+        response = react_app_response()
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
     @app.get("/register")
     def register_page():
-        return render_template("register.html")
+        return react_app_response()
 
     @app.get("/dashboard")
     @login_required
@@ -97,52 +102,42 @@ def create_app(test_config=None):
     @app.get("/dashboard/patient")
     @roles_required("patient")
     def patient_dashboard():
-        return render_template(
-            "patient_appointments.html",
-            user=g.current_user,
-            clinic_timezone=app.config["CLINIC_TIMEZONE"],
-        )
+        return react_app_response()
 
     @app.get("/dashboard/doctor")
     @roles_required("doctor")
     def doctor_dashboard():
-        return render_template(
-            "doctor_dashboard.html",
-            user=g.current_user,
-            clinic_timezone=app.config["CLINIC_TIMEZONE"],
-        )
+        return react_app_response()
 
     @app.get("/dashboard/admin")
     @roles_required("admin")
     def admin_dashboard():
-        return render_template(
-            "admin_dashboard.html",
-            user=g.current_user,
-            clinic_timezone=app.config["CLINIC_TIMEZONE"],
-        )
+        return react_app_response()
 
     @app.get("/dashboard/admin/appointments")
     @roles_required("admin")
     def admin_appointments_page():
-        return render_template(
-            "admin_appointments.html",
-            user=g.current_user,
-            clinic_timezone=app.config["CLINIC_TIMEZONE"],
-        )
+        return react_app_response()
 
     @app.get("/dashboard/admin/doctors")
     @roles_required("admin")
     def admin_doctors_page():
-        return render_template("admin_doctors.html")
+        return react_app_response()
 
     @app.get("/dashboard/admin/doctors/<int:doctor_id>/availability")
     @roles_required("admin")
     def doctor_availability_page(doctor_id):
-        return render_template(
-            "doctor_availability.html",
-            doctor_id=doctor_id,
-            clinic_timezone=app.config["CLINIC_TIMEZONE"],
-        )
+        return react_app_response()
+
+    @app.get("/<path:unmatched_path>")
+    def react_router_fallback(unmatched_path):
+        if unmatched_path == "api" or unmatched_path.startswith("api/"):
+            return api_error(404, "not_found", "API endpoint not found.")
+        if unmatched_path == "static" or unmatched_path.startswith("static/"):
+            return "", 404
+        if "." in unmatched_path.rsplit("/", 1)[-1]:
+            return "", 404
+        return react_app_response()
 
     @app.errorhandler(HTTPException)
     def handle_http_error(error):
@@ -156,17 +151,14 @@ def create_app(test_config=None):
         current_app.logger.exception("Unhandled application error")
         if request.path.startswith("/api/"):
             return api_error(500, "internal_server_error", "An unexpected error occurred.")
-        return render_template("500.html"), 500
+        response = make_response(
+            "Something went wrong. Please try again later.",
+            500,
+        )
+        response.mimetype = "text/plain"
+        return response
 
     return app
-
-
-def _render_dashboard(role_name):
-    return render_template(
-        "dashboard.html",
-        role_name=role_name,
-        user=g.current_user,
-    )
 
 
 def _error_code(status_code):

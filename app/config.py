@@ -8,6 +8,7 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
 class Config:
+    REACT_BUILD_DIR = Path(__file__).resolve().parent / "static" / "react"
     SECRET_KEY = os.getenv("SECRET_KEY")
     DEBUG = os.getenv("FLASK_DEBUG", "0").lower() in {"1", "true", "yes"}
     SESSION_COOKIE_HTTPONLY = True

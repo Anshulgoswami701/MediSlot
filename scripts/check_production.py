@@ -1,3 +1,5 @@
+import re
+from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -15,8 +17,50 @@ def _is_placeholder(value):
     return any(marker in normalized for marker in PLACEHOLDER_MARKERS)
 
 
-def production_errors():
+def _react_build_errors():
+    build_dir = Path(Config.REACT_BUILD_DIR)
+    index_path = build_dir / "index.html"
+    if not index_path.is_file():
+        return [
+            "React production build is missing. Run `npm run build` in the frontend directory."
+        ]
+
+    try:
+        index_html = index_path.read_text(encoding="utf-8")
+    except OSError as error:
+        return ["React production index could not be read: {}.".format(error)]
+
+    script_paths = re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', index_html)
+    style_paths = re.findall(r'<link\b[^>]*\bhref="([^"]+\.css)"', index_html)
+    if not script_paths or not style_paths:
+        return [
+            "React production index is missing its JavaScript or CSS bundle. "
+            "Run `npm run build` in the frontend directory."
+        ]
+
     errors = []
+    for asset_path in script_paths + style_paths:
+        asset_url = urlparse(asset_path)
+        prefix = "/static/react/"
+        if asset_url.scheme or asset_url.netloc or not asset_url.path.startswith(prefix):
+            errors.append(
+                "React production assets must use the same-origin /static/react/ path."
+            )
+            continue
+
+        relative_path = Path(asset_url.path[len(prefix):])
+        if relative_path.is_absolute() or ".." in relative_path.parts:
+            errors.append("React production index contains an unsafe asset path.")
+            continue
+        if not (build_dir / relative_path).is_file():
+            errors.append(
+                "React production asset is missing: {}.".format(asset_url.path)
+            )
+    return errors
+
+
+def production_errors():
+    errors = _react_build_errors()
     if Config.DEBUG:
         errors.append("FLASK_DEBUG must be 0.")
     if not Config.SECRET_KEY or len(Config.SECRET_KEY) < 32:

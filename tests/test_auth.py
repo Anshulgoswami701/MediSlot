@@ -15,6 +15,7 @@ class AuthenticationTests(unittest.TestCase):
             {
                 "TESTING": True,
                 "SECRET_KEY": "test-secret-key-for-authentication-tests",
+                "EMAIL_ENABLED": False,
             }
         )
         self.client = self.app.test_client()
@@ -288,6 +289,26 @@ class AuthenticationTests(unittest.TestCase):
         )
         get_connection.assert_not_called()
 
+    def test_password_reset_validation_reports_token_status_without_caching(self):
+        with self.app.app_context():
+            token = create_reset_token(8, "current-password-hash")
+
+        valid_response = self.client.get(
+            "/api/v1/auth/password-reset/validate",
+            query_string={"token": token},
+        )
+        invalid_response = self.client.get(
+            "/api/v1/auth/password-reset/validate",
+            query_string={"token": "invalid-token"},
+        )
+
+        self.assertEqual(valid_response.status_code, 200)
+        self.assertEqual(valid_response.get_json(), {"valid": True})
+        self.assertEqual(valid_response.headers["Cache-Control"], "no-store")
+        self.assertEqual(valid_response.headers["Referrer-Policy"], "no-referrer")
+        self.assertEqual(invalid_response.status_code, 200)
+        self.assertEqual(invalid_response.get_json(), {"valid": False})
+
     def test_password_reset_changes_password_and_invalidates_link(self):
         old_hash = generate_password_hash("old-password")
         with self.app.app_context():
@@ -407,14 +428,21 @@ class AuthenticationTests(unittest.TestCase):
 
                 with patch("app.auth.get_db_connection") as get_connection:
                     get_connection.return_value.cursor.return_value.fetchone.return_value = user
-                    allowed = client.get("/dashboard/{}".format(role))
+                    allowed = client.get(
+                        "/dashboard/{}".format(role),
+                        buffered=True,
+                    )
                     self.assertEqual(allowed.status_code, 200)
-                    if role == "patient":
-                        self.assertIn(b"data-patient-appointments", allowed.data)
+                    self.assertIn(b'<div id="root"></div>', allowed.data)
                     for other_role in dashboard_roles:
                         if other_role != role:
                             denied = client.get("/dashboard/{}".format(other_role))
                             self.assertEqual(denied.status_code, 403)
+                            self.assertEqual(denied.mimetype, "text/plain")
+                            self.assertEqual(
+                                denied.get_data(as_text=True),
+                                "This page isn't available to your account.",
+                            )
 
     def test_logout_clears_session(self):
         with self.client.session_transaction() as session:

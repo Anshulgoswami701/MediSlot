@@ -254,6 +254,22 @@ def request_password_reset():
     return response
 
 
+@auth_bp.get("/password-reset/validate")
+def validate_password_reset():
+    token_values = request.args.getlist("token")
+    token = token_values[0] if len(token_values) == 1 else None
+    valid = (
+        set(request.args) == {"token"}
+        and isinstance(token, str)
+        and len(token) <= 2048
+        and read_reset_token(token) is not None
+    )
+    response = jsonify(valid=valid)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 @auth_bp.post("/password-reset/confirm")
 def confirm_password_reset():
     data, error_response = json_object()
