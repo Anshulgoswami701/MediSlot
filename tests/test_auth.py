@@ -15,6 +15,7 @@ class AuthenticationTests(unittest.TestCase):
             {
                 "TESTING": True,
                 "SECRET_KEY": "test-secret-key-for-authentication-tests",
+                "EMAIL_ENABLED": False,
             }
         )
         self.client = self.app.test_client()

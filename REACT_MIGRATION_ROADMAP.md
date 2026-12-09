@@ -98,6 +98,7 @@ MediSlot/
 ## Phase 0 — Baseline aur migration freeze
 
 **Objective:** Migration start se pehle current behavior aur API contracts lock karna.
+**Status:** Complete. Baseline evidence and API/page contract inventory are recorded in [REACT_MIGRATION_BASELINE.md](REACT_MIGRATION_BASELINE.md). Existing staged worktree changes were preserved rather than cleaned or reset.
 
 **Tasks**
 
@@ -127,6 +128,8 @@ MediSlot/
 - 12 frontend screens aur API dependencies ki inventory ready ho.
 - Existing auth/CSRF behavior documented ho.
 - Visual/audience baseline screenshots ready hon.
+
+**Completion evidence:** `python -m unittest discover` passes (76 tests, 3 opt-in live MySQL checks skipped). The auth test fixture explicitly disables email by default so local `.env` settings cannot change the test outcome. Desktop homepage/sign-in/doctor-profile and 375px mobile homepage were visually captured; public API, route inventory, and responsive/accessibility observations are recorded in the baseline document.
 
 **Suggested commit:** `chore: establish react migration baseline`
 
