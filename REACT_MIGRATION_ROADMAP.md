@@ -368,6 +368,7 @@ server: {
 ## Phase 7 — Admin dashboards, doctors aur availability
 
 **Objective:** Sabse complex admin workflows ko React mein migrate karna.
+**Status:** Complete.
 
 **Tasks**
 
@@ -392,6 +393,8 @@ server: {
 - Availability validation aur conflict behavior preserved ho.
 - Admin appointment search/filter/cancel flows pass.
 - Non-admin access blocked rahe.
+
+**Completion evidence:** React now provides admin appointment reports, appointment search/filter/pagination and cancellation, doctor create/edit/activation management, and doctor availability scheduling with validation and conflict feedback. Role-protected routes and focused workflow tests cover the admin screens. `npm run test` passes (13 files, 69 tests), `npm run build` passes, and `python -m unittest discover` passes (77 tests, 3 opt-in MySQL tests skipped). A browser smoke test loaded all four admin routes with mocked API responses at 375px and found no horizontal overflow; no real mutations were performed.
 
 **Suggested commit:** `feat(frontend): migrate admin management dashboards`
 

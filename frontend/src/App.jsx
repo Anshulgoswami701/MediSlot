@@ -4,6 +4,10 @@ import { NotFound } from "./app/NotFound";
 import { DashboardLayout } from "./components/DashboardLayout";
 import { PublicLayout } from "./components/PublicLayout";
 import { PatientAppointmentsPage } from "./features/appointments/PatientAppointmentsPage";
+import { AdminAppointmentsPage } from "./features/admin/AdminAppointmentsPage";
+import { AdminDashboardPage } from "./features/admin/AdminDashboardPage";
+import { AdminDoctorsPage } from "./features/admin/AdminDoctorsPage";
+import { DoctorAvailabilityPage } from "./features/admin/DoctorAvailabilityPage";
 import { DoctorAppointmentsPage } from "./features/doctor-dashboard/DoctorAppointmentsPage";
 import { DoctorProfilePage } from "./features/doctors/DoctorProfilePage";
 import { DoctorSearchPage } from "./features/doctors/DoctorSearchPage";
@@ -87,6 +91,46 @@ function App() {
           <ProtectedRoute roles={["doctor"]}>
             <DashboardLayout title="Doctor appointments">
               <DoctorAppointmentsPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        )}
+      />
+      <Route
+        path="/dashboard/admin"
+        element={(
+          <ProtectedRoute roles={["admin"]}>
+            <DashboardLayout title="Admin dashboard">
+              <AdminDashboardPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        )}
+      />
+      <Route
+        path="/dashboard/admin/appointments"
+        element={(
+          <ProtectedRoute roles={["admin"]}>
+            <DashboardLayout title="Appointment management">
+              <AdminAppointmentsPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        )}
+      />
+      <Route
+        path="/dashboard/admin/doctors"
+        element={(
+          <ProtectedRoute roles={["admin"]}>
+            <DashboardLayout title="Doctor management">
+              <AdminDoctorsPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        )}
+      />
+      <Route
+        path="/dashboard/admin/doctors/:doctorId/availability"
+        element={(
+          <ProtectedRoute roles={["admin"]}>
+            <DashboardLayout title="Doctor availability">
+              <DoctorAvailabilityPage />
             </DashboardLayout>
           </ProtectedRoute>
         )}

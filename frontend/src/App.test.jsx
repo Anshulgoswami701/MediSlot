@@ -160,4 +160,63 @@ describe("App routes", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Your account does not have permission");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("renders the admin dashboard and report only for an admin session", async () => {
+    const fetchMock = vi.fn((url) => {
+      if (url === "/api/v1/auth/me") {
+        return Promise.resolve(jsonResponse({
+          user: { id: 9, full_name: "Admin Example", email: "admin@example.test", role: "admin" },
+        }));
+      }
+      if (url === "/api/v1/admin/reports/appointments") {
+        return Promise.resolve(jsonResponse({
+          totals: { total: 0, booked: 0, cancelled: 0, completed: 0, no_show: 0 },
+          by_doctor: [],
+          by_date: [],
+          from_date: "2026-11-09",
+          to_date: "2026-12-09",
+          timezone: "Asia/Kolkata",
+        }));
+      }
+      throw new Error(`Unexpected API request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <MemoryRouter initialEntries={["/dashboard/admin"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Admin dashboard", level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Appointment report", level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage doctors" })).toHaveAttribute(
+      "href",
+      "/dashboard/admin/doctors",
+    );
+    expect(screen.getByText("No appointment activity in this period.")).toBeInTheDocument();
+  });
+
+  it("protects the admin availability route from non-admin roles", async () => {
+    const fetchMock = vi.fn((url) => {
+      if (url === "/api/v1/auth/me") {
+        return Promise.resolve(jsonResponse({
+          user: { id: 8, full_name: "Doctor Example", email: "doctor@example.test", role: "doctor" },
+        }));
+      }
+      throw new Error(`Unexpected API request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <MemoryRouter initialEntries={["/dashboard/admin/doctors/3/availability"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your account does not have permission");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
