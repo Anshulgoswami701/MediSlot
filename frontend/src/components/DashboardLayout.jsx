@@ -29,17 +29,17 @@ export function DashboardLayout({ title = "Dashboard", children }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-canvas text-ink">
       <a
-        className="absolute left-4 top-[-4rem] z-50 rounded bg-slate-900 px-4 py-3 font-semibold text-white focus:top-4"
+        className="absolute left-4 top-[-4rem] z-50 rounded-control bg-ink px-4 py-3 font-semibold text-white focus:top-4"
         href="#dashboard-content"
       >
         Skip to main content
       </a>
-      <header className="border-b border-slate-200 bg-white px-5 py-4 sm:px-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <Link className="text-xl font-extrabold text-slate-900" to="/">
-            Medi<span className="text-teal-700">Slot</span>
+      <header className="border-b border-border bg-surface px-page py-4 sm:px-page-wide">
+        <div className="mx-auto flex max-w-dashboard flex-wrap items-center justify-between gap-3">
+          <Link className="text-xl font-extrabold text-ink" to="/">
+            Medi<span className="text-brand-700">Slot</span>
           </Link>
           <div className="flex items-center gap-3">
             <span className="hidden text-sm text-slate-700 sm:inline">
@@ -65,7 +65,7 @@ export function DashboardLayout({ title = "Dashboard", children }) {
           >
             {items.map((item) => (
               <NavLink
-                className={({ isActive }) => `rounded-lg px-3 py-2 font-semibold ${isActive ? "bg-teal-50 text-teal-900" : "text-slate-700 hover:bg-slate-50"}`}
+                className={({ isActive }) => `rounded-control px-3 py-2 font-semibold ${isActive ? "bg-brand-50 text-brand-900" : "text-slate-700 hover:bg-slate-50"}`}
                 key={item.to}
                 onClick={() => setMenuOpen(false)}
                 to={item.to}
@@ -77,9 +77,9 @@ export function DashboardLayout({ title = "Dashboard", children }) {
           </nav>
         </div>
       </header>
-      <main className="mx-auto grid max-w-7xl gap-6 px-5 py-8 sm:px-8" id="dashboard-content">
+      <main className="mx-auto grid max-w-dashboard gap-6 px-page py-8 sm:px-page-wide" id="dashboard-content">
         {logoutError && <Alert variant="error">{logoutError}</Alert>}
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+        <h1 className="text-page-title font-bold tracking-tight">{title}</h1>
         {children}
       </main>
     </div>

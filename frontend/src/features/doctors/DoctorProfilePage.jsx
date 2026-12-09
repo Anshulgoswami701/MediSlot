@@ -283,7 +283,7 @@ export function DoctorProfilePage() {
             <header className="flex flex-col gap-4">
               <div>
                 <p className="text-xs font-bold tracking-[0.14em] text-teal-800">CHOOSE A TIME</p>
-                <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900" id="availability-heading">
+                <h2 className="mt-2 text-section-title font-bold tracking-tight text-slate-900" id="availability-heading">
                   Available appointments
                 </h2>
                 {availability.timezone && (

@@ -171,7 +171,7 @@ export function AdminDoctorsPage() {
     <div className="grid gap-6">
       <header>
         <p className="text-xs font-bold tracking-[0.14em] text-teal-800">ADMINISTRATION</p>
-        <h2 className="mt-2 text-2xl font-bold text-slate-900">Doctor management</h2>
+        <h2 className="mt-2 text-section-title font-bold text-slate-900">Doctor management</h2>
         <p className="mt-2 text-slate-600">Create accounts, update profiles, and manage availability.</p>
       </header>
 

@@ -76,7 +76,7 @@ export function Modal({ open, onClose, title, children, actions }) {
     >
       <section
         ref={dialogRef}
-        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl focus:outline-none"
+        className="w-full max-w-lg rounded-card bg-surface p-6 shadow-modal focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

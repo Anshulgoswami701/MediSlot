@@ -121,7 +121,7 @@ export function PasswordInput({
         autoComplete={autoComplete}
         aria-invalid={error ? "true" : undefined}
         aria-describedby={[hintId, errorId, statusId].filter(Boolean).join(" ") || undefined}
-        className={`min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus-visible:border-teal-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 ${error ? "border-red-700" : ""} ${className}`}
+        className={`min-h-11 w-full rounded-control border border-control-border bg-surface px-3 py-2 text-ink focus-visible:border-brand-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600 ${error ? "border-red-700" : ""} ${className}`}
       />
       {hint && <p className="text-sm text-slate-600" id={hintId}>{hint}</p>}
       {error && <p className="text-sm font-medium text-red-700" id={errorId}>{error}</p>}

@@ -385,7 +385,7 @@ export function PatientAppointmentsPage() {
     <div className="grid gap-6">
       <header>
         <p className="text-xs font-bold tracking-[0.14em] text-teal-800">YOUR CARE, ALL IN ONE PLACE</p>
-        <h2 className="mt-2 text-2xl font-bold text-slate-900">My appointments</h2>
+        <h2 className="mt-2 text-section-title font-bold text-slate-900">My appointments</h2>
         <p className="mt-2 text-slate-600">Review, cancel, or reschedule your clinic visits.</p>
       </header>
       {notice && <Alert variant={notice.variant}>{notice.message}</Alert>}

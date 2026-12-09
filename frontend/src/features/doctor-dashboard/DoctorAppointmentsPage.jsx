@@ -289,7 +289,7 @@ export function DoctorAppointmentsPage() {
     <div className="grid gap-6">
       <header>
         <p className="text-xs font-bold tracking-[0.14em] text-teal-800">DOCTOR DASHBOARD</p>
-        <h2 className="mt-2 text-2xl font-bold text-slate-900">Appointments</h2>
+        <h2 className="mt-2 text-section-title font-bold text-slate-900">Appointments</h2>
         <p className="mt-2 text-slate-600">Review your schedule and update completed visits.</p>
       </header>
 

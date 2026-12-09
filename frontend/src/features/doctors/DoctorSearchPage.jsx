@@ -46,7 +46,7 @@ function DoctorCard({ doctor }) {
         {formatFee(doctor.consultation_fee)} · {doctor.appointment_duration_minutes} minute visit
       </p>
       <Link
-        className="inline-flex min-h-11 w-fit items-center justify-center rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+        className="inline-flex min-h-11 w-fit items-center justify-center rounded-control bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         to={`/doctors/${doctor.id}`}
       >
         View profile and times
@@ -210,7 +210,7 @@ export function DoctorSearchPage() {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="text-xs font-bold tracking-[0.14em] text-teal-800">YOUR CARE OPTIONS</p>
-            <h2 className="mt-2 text-2xl font-bold text-slate-900" id="doctor-results-title">
+            <h2 className="mt-2 text-section-title font-bold text-slate-900" id="doctor-results-title">
               Available doctors
             </h2>
           </div>
