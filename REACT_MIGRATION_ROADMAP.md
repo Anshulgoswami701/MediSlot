@@ -264,6 +264,7 @@ server: {
 ## Phase 4 — Authentication and password recovery
 
 **Objective:** Auth screens ko React mein convert karna.
+**Status:** Complete.
 
 **Tasks**
 
@@ -282,6 +283,7 @@ server: {
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/logout`
 - `POST /api/v1/auth/password-reset`
+- `GET /api/v1/auth/password-reset/validate?token=...`
 - `POST /api/v1/auth/password-reset/confirm`
 - `GET /api/v1/auth/me`
 
@@ -290,6 +292,8 @@ server: {
 - Registration, login, logout aur both password reset flows pass.
 - Invalid token aur reset-confirmation states correct hon.
 - CSRF aur session cookie regressions na hon.
+
+**Completion evidence:** React login, patient registration, forgot-password, and reset-password routes are connected to the existing session/CSRF client. Same-origin `next` paths are validated; login falls back to the backend's role-specific redirect, registration returns to sign-in, logout navigates to sign-in, and API 401s expire shared auth state so protected routes return to login. A no-store/no-referrer token-validation API preserves the legacy invalid-link-before-form behavior. Frontend tests pass (10 files, 38 tests), `npm run build` passes, and `python -m unittest discover` passes (77 tests, 3 opt-in MySQL tests skipped). Browser smoke checked the auth forms and immediate invalid-token state through the Vite-to-Flask proxy.
 
 **Suggested commit:** `feat(frontend): migrate authentication flows`
 

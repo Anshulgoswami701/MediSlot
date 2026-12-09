@@ -289,6 +289,26 @@ class AuthenticationTests(unittest.TestCase):
         )
         get_connection.assert_not_called()
 
+    def test_password_reset_validation_reports_token_status_without_caching(self):
+        with self.app.app_context():
+            token = create_reset_token(8, "current-password-hash")
+
+        valid_response = self.client.get(
+            "/api/v1/auth/password-reset/validate",
+            query_string={"token": token},
+        )
+        invalid_response = self.client.get(
+            "/api/v1/auth/password-reset/validate",
+            query_string={"token": "invalid-token"},
+        )
+
+        self.assertEqual(valid_response.status_code, 200)
+        self.assertEqual(valid_response.get_json(), {"valid": True})
+        self.assertEqual(valid_response.headers["Cache-Control"], "no-store")
+        self.assertEqual(valid_response.headers["Referrer-Policy"], "no-referrer")
+        self.assertEqual(invalid_response.status_code, 200)
+        self.assertEqual(invalid_response.get_json(), {"valid": False})
+
     def test_password_reset_changes_password_and_invalidates_link(self):
         old_hash = generate_password_hash("old-password")
         with self.app.app_context():

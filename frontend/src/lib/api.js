@@ -1,4 +1,5 @@
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+export const AUTH_EXPIRED_EVENT = "medislot:auth-expired";
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code = "request_failed", fields = null } = {}) {
@@ -100,6 +101,14 @@ export async function requestJson(url, options = {}) {
   const payload = await readJsonResponse(response);
 
   if (!response.ok) {
+    const requestPath = url.split("?")[0];
+    if (
+      response.status === 401
+      && !["/api/v1/auth/me", "/api/v1/auth/login"].includes(requestPath)
+      && typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    }
     throwResponseError(response, payload);
   }
 

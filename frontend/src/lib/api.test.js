@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, requestJson } from "./api";
+import { AUTH_EXPIRED_EVENT, ApiError, requestJson } from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -67,6 +67,24 @@ describe("requestJson", () => {
       message: "Correct the highlighted fields.",
       fields: { email: "Enter a valid email address." },
     });
+  });
+
+  it("announces expired sessions but ignores expected unauthenticated responses", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ error: { code: "unauthorized" } }, 401))
+      .mockResolvedValueOnce(response({ csrf_token: "csrf-value" }))
+      .mockResolvedValueOnce(response({ error: { code: "invalid_credentials" } }, 401))
+      .mockResolvedValueOnce(response({ error: { code: "unauthorized" } }, 401));
+    const expiredHandler = vi.fn();
+    window.addEventListener(AUTH_EXPIRED_EVENT, expiredHandler);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(requestJson("/api/v1/appointments")).rejects.toBeInstanceOf(ApiError);
+    await expect(requestJson("/api/v1/auth/login", { method: "POST" })).rejects.toBeInstanceOf(ApiError);
+    await expect(requestJson("/api/v1/auth/me")).rejects.toBeInstanceOf(ApiError);
+
+    expect(expiredHandler).toHaveBeenCalledTimes(1);
+    window.removeEventListener(AUTH_EXPIRED_EVENT, expiredHandler);
   });
 
   it("does not send a mutation when the CSRF request fails", async () => {

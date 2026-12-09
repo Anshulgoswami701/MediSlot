@@ -1,18 +1,24 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Button } from "./ui";
 
 export function PublicLayout({ children }) {
   const { status, user, logout } = useAuth();
+  const navigate = useNavigate();
   const [logoutError, setLogoutError] = useState("");
+  const [logoutPending, setLogoutPending] = useState(false);
 
   async function handleLogout() {
+    setLogoutPending(true);
     setLogoutError("");
     try {
       await logout();
+      navigate("/login", { replace: true });
     } catch (error) {
       setLogoutError(error.message);
+    } finally {
+      setLogoutPending(false);
     }
   }
 
@@ -34,7 +40,9 @@ export function PublicLayout({ children }) {
             <>
               <span className="hidden text-sm text-slate-700 sm:inline">{user.full_name}</span>
               <Link className="font-semibold text-teal-800 hover:underline" to="/dashboard">Dashboard</Link>
-              <Button variant="secondary" onClick={handleLogout}>Sign out</Button>
+              <Button disabled={logoutPending} variant="secondary" onClick={handleLogout}>
+                {logoutPending ? "Signing out..." : "Sign out"}
+              </Button>
             </>
           ) : (
             <>
