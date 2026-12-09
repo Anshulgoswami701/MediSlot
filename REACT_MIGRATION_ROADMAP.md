@@ -229,6 +229,7 @@ server: {
 ## Phase 3 — Public doctor discovery
 
 **Objective:** Home/search aur doctor detail pages ko React mein migrate karna.
+**Status:** Complete.
 
 **Tasks**
 
@@ -253,6 +254,8 @@ server: {
 - Existing search/filter/pagination behavior match ho.
 - Existing screen ke mobile aur desktop layouts usable hon.
 - Search result stale responses overwrite na karein.
+
+**Completion evidence:** React routes for `/` and `/doctors/:doctorId` now render doctor search, profile, and date-specific availability using the existing Flask APIs. URL filters, pagination, stale-request protection, selected-slot restoration, loading/empty/error states, and timezone display are covered. `npm run test` passes (8 files, 25 tests), and `npm run build` passes. Local smoke checks confirmed the Vite-to-Flask health proxy, real doctor search/profile data, and no horizontal overflow at 375px. Booking remains in Phase 5.
 
 **Suggested commit:** `feat(frontend): migrate doctor search and profiles`
 

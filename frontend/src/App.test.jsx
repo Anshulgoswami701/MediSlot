@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import App from "./App";
-import { MemoryRouter } from "react-router-dom";
 
 afterEach(() => {
   cleanup();
@@ -19,13 +19,26 @@ function jsonResponse(payload, status = 200) {
   };
 }
 
-describe("App", () => {
-  it("renders the migration shell and reports backend and session state", async () => {
+describe("App routes", () => {
+  it("renders the React doctor search page with Flask data", async () => {
     vi.stubGlobal("fetch", vi.fn((url) => {
       if (url === "/api/v1/auth/me") {
         return Promise.resolve(jsonResponse({ error: { code: "unauthorized", message: "Sign in." } }, 401));
       }
-      return Promise.resolve(jsonResponse({ status: "ok" }));
+      if (url === "/api/v1/specialties") {
+        return Promise.resolve(jsonResponse({ specialties: [{ id: 1, name: "Cardiology" }] }));
+      }
+      return Promise.resolve(jsonResponse({
+        doctors: [{
+          id: 17,
+          full_name: "Dr. Asha Example",
+          specialty_name: "Cardiology",
+          bio: "Patient-focused cardiology care.",
+          consultation_fee: "500.00",
+          appointment_duration_minutes: 30,
+        }],
+        pagination: { page: 1, pages: 1, total: 1, has_next: false },
+      }));
     }));
 
     render(
@@ -36,12 +49,8 @@ describe("App", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "React foundation is ready" })).toBeInTheDocument();
-    expect(await screen.findByText("API status: ok")).toBeInTheDocument();
-    expect(await screen.findByText("You are not signed in.")).toBeInTheDocument();
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith(
-      "/api/v1/auth/me",
-      expect.objectContaining({ credentials: "same-origin" }),
-    ));
+    expect(screen.getByRole("heading", { name: "Find the right doctor for you." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Dr. Asha Example" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View profile and times" })).toHaveAttribute("href", "/doctors/17");
   });
 });
